@@ -1,68 +1,41 @@
-# Prerequisites
-*.d
+# ==========================================
+# Archivos y carpetas de gem5 / Resultados
+# ==========================================
+# Ignorar las carpetas de salida con estadísticas pesadas de simulación
+m5out/
+results/*/*.txt
+!results/**/.gitkeep
 
-# Compiled Object files
-*.slo
-*.lo
-*.o
-*.obj
-
-# Precompiled Headers
-*.gch
-*.pch
-
-# Linker files
-*.ilk
-
-# Debugger Files
-*.pdb
-
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
-*.so.*
-
-# Fortran module files
-*.mod
-*.smod
-
-# Compiled Static libraries
-*.lai
-*.la
-*.a
-*.lib
-
-# Executables
-*.exe
-*.out
-*.app
-
-# Build directories
+# Ignorar si por error clonas o compilas gem5 localmente fuera de Docker
 build/
-Build/
-build-*/
+gem5/
 
-# CMake generated files
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-Makefile
-install_manifest.txt
-compile_commands.json
+# ==========================================
+# Binarios y compilación C/C++
+# ==========================================
+# Ignorar todos los binarios ejecutables compilados
+*.o
+*.out
+*.a
+*.so
 
-# Temporary files
-*.tmp
-*.log
-*.bak
+# Ignorar ejecutables específicos que generen en src/
+src/gemm_scalar
+src/gemm_sve
+src/gemm_omp
+src/false_sharing
+
+# ==========================================
+# Archivos de entorno y editor (VS Code, Linux)
+# ==========================================
+.vscode/
+.idea/
 *.swp
+*~
+.DS_Store
 
-# vcpkg
-vcpkg_installed/
-
-# debug information files
-*.dwo
-
-# test output & cache
-Testing/
-.cache/
+# ==========================================
+# Archivos temporales de Python (por los scripts de análisis)
+# ==========================================
+__pycache__/
+*.pyc
