@@ -74,9 +74,14 @@ sudo docker login
 ### 3. Ejecutar el contenedor interactivo
 Monta la carpeta local de trabajo dentro del contenedor ejecutando:
 ```bash
+sudo docker pull mmora05/gem5-env:latest
+```
+Este proceso de descarga tarda un tiempo considerable, pero es mas rapido que la compilacion local de GEM5, por lo que al ejecutar el comando se debe esperar hasta que termine la descarga del contenedor de Docker.
+
+```bash
 sudo docker run -it --rm -v $(pwd):/workspace mmora05/gem5-env:latest /bin/bash
 ```
-Este proceso de descarga tarda un tiempo considerable, pero es mas rapido que la compilacion local de GEM5, por lo que al ejecutar el comando se debe esperar hasta que termine la descarga del contenedor de Docker.Una vez dentro del contenedor, la consola se ubicará automáticamente en `/workspace`.
+Una vez dentro del contenedor, la consola se ubicará automáticamente en `/workspace`.
 
 ---
 
