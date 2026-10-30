@@ -113,7 +113,7 @@ Al finalizar, se generará de manera automática la carpeta `m5out/` conteniendo
 
 | Exp. | Descripción | Liderado por | Estado | Script de Ejecución |
 | :--- | :--- | :--- | :--- | :--- |
-| **E1** | Línea Base (TimingSimple, Minor, O3) | Todo el grupo | Completado | `./scripts/run_e1.sh` |
+| **E1** | Línea Base (TimingSimple, Minor, O3) | Todo el grupo | Pendiente | `./scripts/run_e1.sh` |
 | **E2** | Núcleo Superescalar (Ancho y ROB) | Integrante 1 | Pendiente | `./scripts/run_e2.sh` |
 | **E3** | Extensiones Vectoriales (SVE + VL) | Integrante 2 | Pendiente | `./scripts/run_e3.sh` |
 | **E4** | Multiprocesador (Speedup y Amdahl) | Integrante 3 | Pendiente | `./scripts/run_e4.sh` |
