@@ -52,7 +52,7 @@ Esta guía detalla los pasos para clonar el repositorio del proyecto, levantar e
 ### 1. Clonar el repositorio del proyecto
 Abre una terminal y clona el repositorio en tu computadora:
 ```bash
-git clone <URL_DE_TU_REPOSITORIO>
+git clone https://github.com/mmora05/proyecto-gem5.git
 cd proyecto-gem5
 ```
 
