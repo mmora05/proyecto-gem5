@@ -56,19 +56,27 @@ git clone <URL_DE_TU_REPOSITORIO>
 cd proyecto-gem5
 ```
 
-### 2. Construir la imagen de Docker
-Dentro de la carpeta raíz del proyecto (donde se encuentra el archivo `Dockerfile`), construye la imagen de Docker:
-```bash
-docker build -t gem5-env:latest .
-```
+### 2. Instalacion de Docker
 *(Nota: Si tu usuario no cuenta con permisos directos para usar Docker, anteponga `sudo` a los comandos).*
+
+Realizar la instalacion de Docker: 
+
+```bash
+sudo apt install docker.io
+```
+
+Crear la cuenta de Docker si no se cuenta con ella, al ingresar el comando se ingresan las credenciales en el sitio web dado por el comando:
+
+```bash
+sudo docker login
+```
 
 ### 3. Ejecutar el contenedor interactivo
 Monta la carpeta local de trabajo dentro del contenedor ejecutando:
 ```bash
-docker run -it --rm -v $(pwd):/workspace gem5-env:latest /bin/bash
+sudo docker run -it --rm -v $(pwd):/workspace mmora05/gem5-env:latest /bin/bash
 ```
-Una vez dentro del contenedor, la consola se ubicará automáticamente en `/workspace`.
+Este proceso de descarga tarda un tiempo considerable, pero es mas rapido que la compilacion local de GEM5, por lo que al ejecutar el comando se debe esperar hasta que termine la descarga del contenedor de Docker.Una vez dentro del contenedor, la consola se ubicará automáticamente en `/workspace`.
 
 ---
 
