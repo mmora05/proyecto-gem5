@@ -111,6 +111,19 @@ Al finalizar, se generará de manera automática la carpeta `m5out/` conteniendo
 
 ---
 
+## Versión de gem5
+
+Se utiliza el siguiente comando desde la raiz del proyecto para consultar la version de gem5 disponible como imagen dentro del contenedor de Docker: 
+
+```bash 
+sudo docker run --rm mmora05/gem5-env:latest git -C /opt/gem5 describe --tags --always
+```
+
+Se obtiene la versión disponible para la realización del proyecto: 
+
+```bash 
+v26.0.0.0-2-ge97d8fbfbe
+```
 ## Descripción de Módulos y Carpetas
 
 * **`src/`**: Almacena los códigos fuente en C/C++ y binarios estáticos compilados para AArch64.
