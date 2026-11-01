@@ -124,6 +124,69 @@ Se obtiene la versión disponible para la realización del proyecto:
 ```bash 
 v26.0.0.0-2-ge97d8fbfbe
 ```
+
+
+## Visualización de Tipos de CPU Disponibles en gem5
+
+Para verificar el listado completo de modelos y clases de CPU soportados por la compilación de gem5 instalada dentro del entorno Docker, se puede ejecutar el script `se.py` utilizando la bandera `--list-cpu-types`.
+
+### 1. Ejecución desde la máquina host (Terminal externa)
+Fuera del contenedor,usando la imagen `mmora05/gem5-env:latest`:
+
+```bash
+sudo docker run --rm mmora05/gem5-env:latest /opt/gem5/build/ARM/gem5.opt /opt/gem5/configs/deprecated/example/se.py --list-cpu-types
+```
+### 2.Ejecución dentro del contenedor 
+Estando dentro del workspace del contenedor de Docker: 
+
+```bash
+/opt/gem5/build/ARM/gem5.opt /opt/gem5/configs/deprecated/example/se.py --list-cpu-types
+```
+
+### CPU's disponibles
+Utilizando los comandos anteriores, se verifican los tipos de cpu disponibles para la versión de gem5 existente en el Docker: 
+
+
+#### CPUs simples (SimpleCPU)
+
+Modelos funcionales sin pipeline detallado. Son rápidos y sirven para pruebas de corrección y exploración inicial.
+
+| CPU | Descripción |
+|---|---|
+| `AtomicSimpleCPU` | Ejecuta un número configurable de instrucciones por ciclo usando el modo de memoria **atomic** (simplificado, sin temporización detallada de memoria). Es el más rápido. Útil para *fast-forward*, arranque de SO y creación de checkpoints. |
+| `ArmAtomicSimpleCPU` | Variante de `AtomicSimpleCPU` específica para ARM. Mismas características: modo de memoria atomic y N instrucciones por ciclo. |
+| `BaseAtomicSimpleCPU` | Clase base de `AtomicSimpleCPU`. Define los parámetros comunes; normalmente no se usa directamente. |
+| `TimingSimpleCPU` | CPU simple en modo de memoria **timing**: modela latencias de acceso a memoria y caché, pero no tiene pipeline (una instrucción a la vez, espera cada acceso). Más preciso que Atomic, más lento. |
+| `ArmTimingSimpleCPU` | Variante ARM de `TimingSimpleCPU`. |
+| `BaseTimingSimpleCPU` | Clase base de `TimingSimpleCPU`. |
+| `NonCachingSimpleCPU` | Basado en la CPU atomic, pero hace que el sistema de memoria **evite las cachés**. Es algo más rápido en algunos casos. Su propósito principal es sustituir a las CPUs virtualizadas por hardware (KVM) para hacer *stress-testing* del sistema de memoria. |
+| `ArmNonCachingSimpleCPU` | Variante ARM de `NonCachingSimpleCPU`. |
+| `BaseNonCachingSimpleCPU` | Clase base de `NonCachingSimpleCPU`. |
+
+#### CPUs en orden (In-Order)
+
+| CPU | Descripción |
+|---|---|
+| `MinorCPU` | Modelo **in-order** con pipeline de cuatro etapas (fetch, decode, execute, commit) y temporización detallada. Adecuado para modelar núcleos pequeños y eficientes. |
+| `ArmMinorCPU` | Variante ARM de `MinorCPU`. |
+| `BaseMinorCPU` | Clase base de `MinorCPU`. |
+| `HPI` | *High-Performance In-order*. Modelo basado en Minor, ajustado para representar una implementación **in-order moderna ARMv8-A**. Forma parte del *ARM Research Starter Kit on System Modeling*, con scripts propios `starter_se.py` y `starter_fs.py` (en `/configs/example/arm/`). |
+| `ex5_LITTLE` | Modelo in-order calibrado para representar un núcleo ARM de bajo consumo, tipo **Cortex-A7** (el núcleo "LITTLE" de big.LITTLE). |
+
+#### CPUs fuera de orden (Out-of-Order)
+
+| CPU | Descripción |
+|---|---|
+| `O3CPU` | Modelo out-of-order detallado y de alto rendimiento. Incluye ejecución especulativa, renombrado de registros, ROB, colas de instrucciones y predicción de saltos. Es el más preciso y el más lento. |
+| `ArmO3CPU` | Variante ARM de `O3CPU`. |
+| `BaseO3CPU` | Clase base de `O3CPU`. |
+| `DerivO3CPU` | Versión derivada de `O3CPU`, que es la implementación concreta sobre la que se construyen las demás configuraciones O3. |
+| `O3_ARM_v7a_3` | Configuración O3 calibrada para un núcleo ARMv7-A de 3 vías (*3-wide*), con parámetros representativos de un Cortex-A15. |
+| `O3_ARM_v7a_3_Etrace` | Igual que `O3_ARM_v7a_3`, pero con soporte para **Etrace** (trazas de ejecución de instrucciones). Útil para depuración y análisis. |
+| `ex5_big` | Modelo out-of-order calibrado para un núcleo ARM de alto rendimiento tipo **Cortex-A15** (el núcleo "big" de big.LITTLE). |
+| `NeoverseV2` | Modelo out-of-order que representa un núcleo **ARM Neoverse V2** (orientado a servidores/HPC, ARMv9). |
+
+
 ## Descripción de Módulos y Carpetas
 
 * **`src/`**: Almacena los códigos fuente en C/C++ y binarios estáticos compilados para AArch64.
