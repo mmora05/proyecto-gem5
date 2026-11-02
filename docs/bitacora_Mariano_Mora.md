@@ -1,6 +1,6 @@
 # Bitácora de Aprendizaje Continuo (AC3)
 **Nombre del Integrante:** Mariano Andres Mora Leon   
-**Rol Principal en el Grupo:** [Ej. Líder de E2 / Responsable de Integración]  
+**Rol Principal en el Grupo:**  Líder de E2 / Responsable de Integración Semana 1   
 
 > **Instrucciones:** Completa la sección correspondiente al final de cada semana. Recuerda que la bitácora es individual y evalúa tu capacidad para identificar brechas de conocimiento, aplicar estrategias para cerrarlas y reflexionar sobre la eficacia de dichas estrategias[cite: 8].
 
@@ -9,18 +9,17 @@
 ## Semana 1: Arranque y Línea Base
 
 ### 1. Registro de Actividades y Brechas
-* **Acción realizada:** *(Qué hiciste esta semana técnicamente, ej: configurar Docker, compilar gem5, correr E1)*
-* **Necesidad / Brecha detectada:** *(Qué dificultad técnica o conceptual encontraste, ej: no sabía usar scons o compilar cruzado)*
-* **Estrategia de cierre aplicada:** *(Qué método usaste para aprender o superar la brecha, ej: seguir tutoriales de ARM, leer doc de gem5)*
-* **Tiempo invertido:** [X] horas.
+* **Acción realizada:** Configurar el repositorio (issue tracking y project board en Github), setup del docker, compilar gem5 y subirlo al docker, 
+* **Necesidad / Brecha detectada:** Dificultades en el setup del docker, para saber como subir la imagen de gme5 y que los compañeros de trabajo tengan acceso fácil a la imagen para no tener que compilar gem5 localmente, y que no se subiera accidentalmente nada de gem5 a github
+* **Estrategia de cierre aplicada:** Consultar diferentes videos sobre Docker, consultar con diferentes LLMS (Gemini/Claude) sobre la configuracion del Dockerfile  y .gitignore para que el contenedor no subiera nada de gem5 accidentalmente al repositorio. Verificar con el compañero Bryan Pan que la imagen de gem5 se subió correctamente, dondo el pudo descargarla adecuamente y correr el hola mundo de prueba. 
+* **Tiempo invertido:** 4 horas en el setup de Docker, 2 horas en el setup del repositorio (issues, projecto board, milestone, branching strategy). 
 
 ### 2. Resultados y Evidencia
-* **Resultado obtenido:** *(¿Lograste superar la brecha?)*
-* **Evidencia verificable:** *(Referencia a commits, archivos creados en `results/`, o fragmentos de código)*
-
-### 3. Reflexión sobre la Estrategia
-* **¿Funcionó la estrategia elegida?:** *(Sí / No / Parcialmente)*
-* **Ajustes para la próxima semana:** *(Qué cambiarás en tu método de estudio o desarrollo si la estrategia no fue del todo efectiva)*
+* **Resultado obtenido:** Se superó la brecha exitosamente, el Docker contiene adecuadamente la imagen del gem5 y con los comandos del readme principal el compañero Bryan pudo verificar que se descarga adecuadamente y se pueden correr códigos dentro del workspace de Docker con gem5. 
+* **Evidencia verificable:** La branch Docker_setup contiene el trabajo de configurar el contenedor, los commits de [DOCS] reflejan la estructura dada al repo y los comandos necesarios para instanciar el contenedor para los demas compañeros. 
+ ### 3. Reflexión sobre la Estrategia
+* **¿Funcionó la estrategia elegida?:** Si, funciono adecuamente. 
+* **Ajustes para la próxima semana:** Consultar antes la opinion de un segundo compañero, que me ayude a verificar si algo está corriendo adecuademente en otra máquina, como se hizo con el setup de Docker, para verificar que funciona en cualquier hardware y que los resultados son reproducibles. 
 
 ---
 
