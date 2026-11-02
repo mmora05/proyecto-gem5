@@ -1,0 +1,12 @@
+### Nativo (x86, ASan + UBSan), N=16
+[gemm_scalar] N=16 resultado=CORRECTO
+[gemm_omp] N=16 resultado=CORRECTO
+[false_sharing] hilos=4 layout=nopad iteraciones=1000 resultado=CORRECTO
+[false_sharing] hilos=4 layout=pad iteraciones=1000 resultado=CORRECTO
+
+### gem5 (AtomicSimpleCPU), N=16
+[gemm_scalar] N=16 resultado=CORRECTO
+Exiting @ tick 100828000 because exiting with last active thread context
+[gemm_omp] N=16 resultado=CORRECTO
+Exiting @ tick 122776000 because exiting with last active thread context
+Exiting @ tick 66660000 because exiting with last active thread context

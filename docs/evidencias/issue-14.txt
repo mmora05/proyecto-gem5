@@ -1,0 +1,35 @@
+### Nativo con AddressSanitizer/UBSan (memoria segura)
+[false_sharing] layout=nopad separacion=8 B base=0x509000000040 (base mod 64 = 0)
+  hilo 0: direccion=0x509000000040 linea_de_cache=0x14240000001
+  hilo 1: direccion=0x509000000048 linea_de_cache=0x14240000001
+  hilo 2: direccion=0x509000000050 linea_de_cache=0x14240000001
+  hilo 3: direccion=0x509000000058 linea_de_cache=0x14240000001
+  lineas de cache distintas: 1 de 4 hilos
+[false_sharing] hilos=4 layout=nopad iteraciones=100000 resultado=CORRECTO
+
+[false_sharing] layout=pad separacion=64 B base=0x512000000040 (base mod 64 = 0)
+  hilo 0: direccion=0x512000000040 linea_de_cache=0x14480000001
+  hilo 1: direccion=0x512000000080 linea_de_cache=0x14480000002
+  hilo 2: direccion=0x5120000000c0 linea_de_cache=0x14480000003
+  hilo 3: direccion=0x512000000100 linea_de_cache=0x14480000004
+  lineas de cache distintas: 4 de 4 hilos
+[false_sharing] hilos=4 layout=pad iteraciones=100000 resultado=CORRECTO
+
+### gem5 (AArch64): misma disposicion, 4 nucleos
+command line: /opt/gem5/build/ARM/gem5.opt -d /work/results/ev14/nopad /opt/gem5/configs/deprecated/example/se.py -n 4 --cpu-type=TimingSimpleCPU --caches -c /work/bin/false_sharing -o '4 nopad 1000'
+[false_sharing] layout=nopad separacion=8 B base=0x4a91c0 (base mod 64 = 0)
+  hilo 0: direccion=0x4a91c0 linea_de_cache=0x12a47
+  hilo 1: direccion=0x4a91c8 linea_de_cache=0x12a47
+  hilo 2: direccion=0x4a91d0 linea_de_cache=0x12a47
+  hilo 3: direccion=0x4a91d8 linea_de_cache=0x12a47
+  lineas de cache distintas: 1 de 4 hilos
+[false_sharing] hilos=4 layout=nopad iteraciones=1000 resultado=error de hilos
+
+command line: /opt/gem5/build/ARM/gem5.opt -d /work/results/ev14/pad /opt/gem5/configs/deprecated/example/se.py -n 4 --cpu-type=TimingSimpleCPU --caches -c /work/bin/false_sharing -o '4 pad 1000'
+[false_sharing] layout=pad separacion=64 B base=0x4a91c0 (base mod 64 = 0)
+  hilo 0: direccion=0x4a91c0 linea_de_cache=0x12a47
+  hilo 1: direccion=0x4a9200 linea_de_cache=0x12a48
+  hilo 2: direccion=0x4a9240 linea_de_cache=0x12a49
+  hilo 3: direccion=0x4a9280 linea_de_cache=0x12a4a
+  lineas de cache distintas: 4 de 4 hilos
+[false_sharing] hilos=4 layout=pad iteraciones=1000 resultado=error de hilos
