@@ -2,8 +2,8 @@
 architecture: aarch64, flags 0x00000010:
 architecture: aarch64, flags 0x00000011:
 m5_mmap.o:     file format elf64-littleaarch64
-m5op_addr.o:     file format elf64-littleaarch64
 m5op.o:     file format elf64-littleaarch64
+m5op_addr.o:     file format elf64-littleaarch64
 m5op_semi.o:     file format elf64-littleaarch64
 
 ### 2. Binarios AArch64 estaticos

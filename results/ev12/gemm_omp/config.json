@@ -42,7 +42,7 @@
                 "app_path": "/proc",
                 "eventq_index": 0,
                 "host_paths": [
-                    "/work/results/ev12/gemm_omp/fs/proc"
+                    "/workspace/results/ev12/gemm_omp/fs/proc"
                 ]
             },
             {
@@ -53,7 +53,7 @@
                 "app_path": "/sys",
                 "eventq_index": 0,
                 "host_paths": [
-                    "/work/results/ev12/gemm_omp/fs/sys"
+                    "/workspace/results/ev12/gemm_omp/fs/sys"
                 ]
             },
             {
@@ -64,7 +64,7 @@
                 "app_path": "/tmp",
                 "eventq_index": 0,
                 "host_paths": [
-                    "/work/results/ev12/gemm_omp/fs/tmp"
+                    "/workspace/results/ev12/gemm_omp/fs/tmp"
                 ]
             }
         ],
@@ -720,7 +720,7 @@
                         "name": "workload",
                         "path": "system.cpu0.workload",
                         "cmd": [
-                            "/work/bin/gemm_omp",
+                            "/workspace/bin/gemm_omp",
                             "16",
                             "4"
                         ],
@@ -731,8 +731,8 @@
                         "errout": "cerr",
                         "euid": 100,
                         "eventq_index": 0,
-                        "executable": "/work/bin/gemm_omp",
-                        "gid": 1000,
+                        "executable": "/workspace/bin/gemm_omp",
+                        "gid": 0,
                         "input": "cin",
                         "kvmInSE": false,
                         "maxStackSize": 67108864,

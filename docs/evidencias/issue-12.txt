@@ -6,7 +6,7 @@
 
 ### gem5 (AtomicSimpleCPU), N=16
 [gemm_scalar] N=16 resultado=CORRECTO
-Exiting @ tick 100828000 because exiting with last active thread context
+Exiting @ tick 100834500 because exiting with last active thread context
 [gemm_omp] N=16 resultado=CORRECTO
 Exiting @ tick 122776000 because exiting with last active thread context
-Exiting @ tick 66660000 because exiting with last active thread context
+Exiting @ tick 66654000 because exiting with last active thread context

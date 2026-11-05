@@ -547,7 +547,7 @@ fontsize=14;
 label="workload \n: Process";
 shape=box;
 style="rounded, filled";
-tooltip="cmd&#61;/work/bin/gemm_scalar 16&#10;\cwd&#61;/workspace&#10;\drivers&#61;&#10;\egid&#61;100&#10;\env&#61;&#10;\errout&#61;cerr&#10;\euid&#61;100&#10;\eventq_index&#61;0&#10;\executable&#61;/work/bin/gemm_scalar&#10;\gid&#61;1000&#10;\input&#61;cin&#10;\kvmInSE&#61;false&#10;\maxStackSize&#61;67108864&#10;\output&#61;cout&#10;\pgid&#61;100&#10;\pid&#61;100&#10;\ppid&#61;0&#10;\release&#61;5.1.0&#10;\seconds_since_epoch&#61;1000000000&#10;\simpoint&#61;0&#10;\system&#61;system&#10;\uid&#61;100&#10;\useArchPT&#61;false&#10;\zeroPages&#61;true";
+tooltip="cmd&#61;/workspace/bin/gemm_scalar 16&#10;\cwd&#61;/workspace&#10;\drivers&#61;&#10;\egid&#61;100&#10;\env&#61;&#10;\errout&#61;cerr&#10;\euid&#61;100&#10;\eventq_index&#61;0&#10;\executable&#61;/workspace/bin/gemm_scalar&#10;\gid&#61;0&#10;\input&#61;cin&#10;\kvmInSE&#61;false&#10;\maxStackSize&#61;67108864&#10;\output&#61;cout&#10;\pgid&#61;100&#10;\pid&#61;100&#10;\ppid&#61;0&#10;\release&#61;5.1.0&#10;\seconds_since_epoch&#61;1000000000&#10;\simpoint&#61;0&#10;\system&#61;system&#10;\uid&#61;100&#10;\useArchPT&#61;false&#10;\zeroPages&#61;true";
 }
 
 subgraph cluster_system_cpu_isa {
@@ -744,7 +744,7 @@ fontsize=14;
 label="redirect_paths0 \n: RedirectPath";
 shape=box;
 style="rounded, filled";
-tooltip="app_path&#61;/proc&#10;\eventq_index&#61;0&#10;\host_paths&#61;/work/results/ev12/gemm_scalar/fs/proc";
+tooltip="app_path&#61;/proc&#10;\eventq_index&#61;0&#10;\host_paths&#61;/workspace/results/ev12/gemm_scalar/fs/proc";
 }
 
 subgraph cluster_system_redirect_paths1 {
@@ -756,7 +756,7 @@ fontsize=14;
 label="redirect_paths1 \n: RedirectPath";
 shape=box;
 style="rounded, filled";
-tooltip="app_path&#61;/sys&#10;\eventq_index&#61;0&#10;\host_paths&#61;/work/results/ev12/gemm_scalar/fs/sys";
+tooltip="app_path&#61;/sys&#10;\eventq_index&#61;0&#10;\host_paths&#61;/workspace/results/ev12/gemm_scalar/fs/sys";
 }
 
 subgraph cluster_system_redirect_paths2 {
@@ -768,7 +768,7 @@ fontsize=14;
 label="redirect_paths2 \n: RedirectPath";
 shape=box;
 style="rounded, filled";
-tooltip="app_path&#61;/tmp&#10;\eventq_index&#61;0&#10;\host_paths&#61;/work/results/ev12/gemm_scalar/fs/tmp";
+tooltip="app_path&#61;/tmp&#10;\eventq_index&#61;0&#10;\host_paths&#61;/workspace/results/ev12/gemm_scalar/fs/tmp";
 }
 
 subgraph cluster_system_workload {

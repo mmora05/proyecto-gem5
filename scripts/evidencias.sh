@@ -22,13 +22,13 @@ ev12() {
         scripts/build.sh native 2>&1 | grep -E "CORRECTO|error"
 
         echo; echo "### gem5 (AtomicSimpleCPU), N=16"
-        g5 -d /work/results/ev12/gemm_scalar "$SE" --cpu-type=AtomicSimpleCPU \
-           -c /work/bin/gemm_scalar -o 16 2>&1 | grep -E "CORRECTO|Exiting"
+        /opt/gem5/build/ARM/gem5.opt -d /workspace/results/ev12/gemm_scalar "$SE" --cpu-type=AtomicSimpleCPU \
+           -c /workspace/bin/gemm_scalar -o 16 2>&1 | grep -E "CORRECTO|Exiting"
         # hilos = nucleos: en modo SE hace falta un nucleo por hilo
-        g5 -d /work/results/ev12/gemm_omp "$SE" -n 4 --cpu-type=AtomicSimpleCPU \
-           -c /work/bin/gemm_omp -o "16 4" 2>&1 | grep -E "CORRECTO|Exiting"
-        g5 -d /work/results/ev12/false_sharing "$SE" -n 4 --cpu-type=AtomicSimpleCPU \
-           -c /work/bin/false_sharing -o "4 pad 1000" 2>&1 | grep -E "CORRECTO|Exiting"
+        /opt/gem5/build/ARM/gem5.opt -d /workspace/results/ev12/gemm_omp "$SE" -n 4 --cpu-type=AtomicSimpleCPU \
+           -c /workspace/bin/gemm_omp -o "16 4" 2>&1 | grep -E "CORRECTO|Exiting"
+        /opt/gem5/build/ARM/gem5.opt -d /workspace/results/ev12/false_sharing "$SE" -n 4 --cpu-type=AtomicSimpleCPU \
+           -c /workspace/bin/false_sharing -o "4 pad 1000" 2>&1 | grep -E "CORRECTO|Exiting"
     } 2>&1 | tee "$OUT/issue-12.txt"
 }
 
@@ -65,11 +65,11 @@ ev14() {
         bin-native/false_sharing 4 pad 100000
 
         echo; echo "### gem5 (AArch64): misma disposicion, 4 nucleos"
-        g5 -d /work/results/ev14/nopad "$SE" -n 4 --cpu-type=TimingSimpleCPU --caches \
-           -c /work/bin/false_sharing -o "4 nopad 1000" 2>&1 | grep -E "false_sharing|hilo|lineas"
+        /opt/gem5/build/ARM/gem5.opt -d /workspace/results/ev14/nopad "$SE" -n 4 --cpu-type=TimingSimpleCPU --caches \
+           -c /workspace/bin/false_sharing -o "4 nopad 1000" 2>&1 | grep -E "false_sharing|hilo|lineas"
         echo
-        g5 -d /work/results/ev14/pad "$SE" -n 4 --cpu-type=TimingSimpleCPU --caches \
-           -c /work/bin/false_sharing -o "4 pad 1000" 2>&1 | grep -E "false_sharing|hilo|lineas"
+        /opt/gem5/build/ARM/gem5.opt -d /workspace/results/ev14/pad "$SE" -n 4 --cpu-type=TimingSimpleCPU --caches \
+           -c /workspace/bin/false_sharing -o "4 pad 1000" 2>&1 | grep -E "false_sharing|hilo|lineas"
     } 2>&1 | tee "$OUT/issue-14.txt"
 }
 

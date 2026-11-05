@@ -42,7 +42,7 @@
                 "app_path": "/proc",
                 "eventq_index": 0,
                 "host_paths": [
-                    "/work/results/ev12/gemm_scalar/fs/proc"
+                    "/workspace/results/ev12/gemm_scalar/fs/proc"
                 ]
             },
             {
@@ -53,7 +53,7 @@
                 "app_path": "/sys",
                 "eventq_index": 0,
                 "host_paths": [
-                    "/work/results/ev12/gemm_scalar/fs/sys"
+                    "/workspace/results/ev12/gemm_scalar/fs/sys"
                 ]
             },
             {
@@ -64,7 +64,7 @@
                 "app_path": "/tmp",
                 "eventq_index": 0,
                 "host_paths": [
-                    "/work/results/ev12/gemm_scalar/fs/tmp"
+                    "/workspace/results/ev12/gemm_scalar/fs/tmp"
                 ]
             }
         ],
@@ -720,7 +720,7 @@
                         "name": "workload",
                         "path": "system.cpu.workload",
                         "cmd": [
-                            "/work/bin/gemm_scalar",
+                            "/workspace/bin/gemm_scalar",
                             "16"
                         ],
                         "cwd": "/workspace",
@@ -730,8 +730,8 @@
                         "errout": "cerr",
                         "euid": 100,
                         "eventq_index": 0,
-                        "executable": "/work/bin/gemm_scalar",
-                        "gid": 1000,
+                        "executable": "/workspace/bin/gemm_scalar",
+                        "gid": 0,
                         "input": "cin",
                         "kvmInSE": false,
                         "maxStackSize": 67108864,
