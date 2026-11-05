@@ -1,0 +1,35 @@
+### 1. libm5.a es de AArch64
+architecture: aarch64, flags 0x00000010:
+architecture: aarch64, flags 0x00000011:
+m5_mmap.o:     file format elf64-littleaarch64
+m5op.o:     file format elf64-littleaarch64
+m5op_addr.o:     file format elf64-littleaarch64
+m5op_semi.o:     file format elf64-littleaarch64
+
+### 2. Binarios AArch64 estaticos
+bin/false_sharing: ELF 64-bit LSB executable, ARM aarch64, version 1 (GNU/Linux), statically linked, BuildID[sha1]=cd2ed262e78071fffbdb432dca058b42b52c73d8, for GNU/Linux 3.7.0, not stripped
+bin/gemm_omp:      ELF 64-bit LSB executable, ARM aarch64, version 1 (GNU/Linux), statically linked, BuildID[sha1]=3e6935dbb17871b1a68e06fb915762a3baf72db8, for GNU/Linux 3.7.0, not stripped
+bin/gemm_scalar:   ELF 64-bit LSB executable, ARM aarch64, version 1 (GNU/Linux), statically linked, BuildID[sha1]=eceacbeb29d9d617dc54daaefba5a95eca0e714d, for GNU/Linux 3.7.0, not stripped
+bin/gemm_sve:      ELF 64-bit LSB executable, ARM aarch64, version 1 (GNU/Linux), statically linked, BuildID[sha1]=effb8df4cecea5fb5dd72e9e6e8709fafade299d, for GNU/Linux 3.7.0, not stripped
+
+### 3. Simbolos m5 enlazados en el binario (T = definido)
+0000000000401404 T m5_dump_stats
+00000000004013fc T m5_reset_stats
+
+### 4. Instrucciones dentro de m5_reset_stats
+00000000004013fc <m5_reset_stats>:
+  4013fc:	ff400110 	.word	0xff400110
+  401400:	d65f03c0 	ret
+
+0000000000401404 <m5_dump_stats>:
+  401404:	ff410110 	.word	0xff410110
+  401408:	d65f03c0 	ret
+
+### 5. gem5: la ROI se marca (2 bloques; el 1o es la ROI)
+2
+2:---------- Begin Simulation Statistics ----------
+4:simTicks                                     17723500                       # Number of ticks simulated (Tick)
+10:simInsts                                        35370                       # Number of instructions simulated (Count)
+629:---------- Begin Simulation Statistics ----------
+631:simTicks                                     42901000                       # Number of ticks simulated (Tick)
+637:simInsts                                        81113                       # Number of instructions simulated (Count)

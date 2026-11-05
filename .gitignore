@@ -1,9 +1,11 @@
 # ==========================================
 # Archivos y carpetas de gem5 / Resultados
 # ==========================================
-# Ignorar las carpetas de salida con estadísticas pesadas de simulación
+# Corridas sueltas de gem5 en la raíz
 m5out/
-results/*/*.txt
+# En results/ SÍ se versionan stats.txt, config.ini y los CSV (datos crudos).
+# Solo se ignoran los gráficos pesados que gem5 puede regenerar:
+results/**/config.dot*
 !results/**/.gitkeep
 
 # Ignorar si por error clonas o compilas gem5 localmente fuera de Docker
@@ -39,3 +41,11 @@ src/false_sharing
 # ==========================================
 __pycache__/
 *.pyc
+
+# Binarios generados por scripts/build.sh
+bin/
+bin-native/
+bin-qemu/
+
+# m5ops.h y libm5.a copiados/compilados desde la imagen (los crea scripts/setup_m5.sh)
+third_party/
