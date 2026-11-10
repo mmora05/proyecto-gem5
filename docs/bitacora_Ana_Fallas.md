@@ -1,26 +1,30 @@
 # Bitácora de Aprendizaje Continuo (AC3)
-**Nombre del Integrante:** Ana Cristina Fallas Quirós  
-**Rol Principal en el Grupo:** [Ej. Líder de E2 / Responsable de Integración]  
 
-> **Instrucciones:** Completa la sección correspondiente al final de cada semana. Recuerda que la bitácora es individual y evalúa tu capacidad para identificar brechas de conocimiento, aplicar estrategias para cerrarlas y reflexionar sobre la eficacia de dichas estrategias[cite: 8].
+**Nombre del Integrante:** Ana Cristina Fallas Quirós  
+**Rol Principal en el Grupo:** Responsable de Integración y Líder del Experimento E5  
+
+> **Instrucciones:** Completa la sección correspondiente al final de cada semana. Recuerda que la bitácora es individual y evalúa tu capacidad para identificar brechas de conocimiento, aplicar estrategias para cerrarlas y reflexionar sobre la eficacia de dichas estrategias.
 
 ---
 
 ## Semana 1: Arranque y Línea Base
 
 ### 1. Registro de Actividades y Brechas
-* **Acción realizada:** *(Qué hiciste esta semana técnicamente, ej: configurar Docker, compilar gem5, correr E1)*
-* **Necesidad / Brecha detectada:** *(Qué dificultad técnica o conceptual encontraste, ej: no sabía usar scons o compilar cruzado)*
-* **Estrategia de cierre aplicada:** *(Qué método usaste para aprender o superar la brecha, ej: seguir tutoriales de ARM, leer doc de gem5)*
-* **Tiempo invertido:** [X] horas.
+* **Acción realizada:** Configuré el entorno de simulación utilizando Docker (descarga de imagen y montaje de volúmenes). Revisé el *Pull Request* (PR #43) del compañero Mariano, encargado de los benchmarks iniciales (E1). Compilé los 4 programas base (scalar, omp, sve, false_sharing) usando el compilador cruzado en mi máquina local y generé las evidencias dentro del contenedor.
+* **Necesidad / Brecha detectada:** No tenía experiencia previa con Docker (no entendía la diferencia entre imagen y contenedor) ni con el manejo de ramas (*branches*) en Git para trabajo colaborativo. Además, no sabía cómo instalar el compilador cruzado de ARM (AArch64) para compilar programas que luego serían simulados por gem5.
+* **Estrategia de cierre aplicada:** 
+    * **Aprendizaje por prueba y error:** Identifiqué que el script `setup_m5.sh` fallaba dentro de Docker por el comando `sudo` (ya que en el contenedor se es `root`). 
+    * **Consulta y comunicación:** Al enfrentar un error de "Permiso denegado" en la carpeta `third_party`, consulté con el autor del código, quien me explicó que el *setup* debía hacerse en el sistema operativo local y no dentro del contenedor.
+    * **Búsqueda de documentación:** Utilicé guías y asistentes de IA para entender cómo solucionar conflictos de Git al cambiar de rama con archivos sin seguimiento.
+* **Tiempo invertido:** 7 horas.
 
 ### 2. Resultados y Evidencia
-* **Resultado obtenido:** *(¿Lograste superar la brecha?)*
-* **Evidencia verificable:** *(Referencia a commits, archivos creados en `results/`, o fragmentos de código)*
+* **Resultado obtenido:** Logré configurar un flujo de trabajo reproducible. Compilé exitosamente los benchmarks en mi entorno local (usando `scripts/build.sh cross`) y ejecuté las simulaciones en Docker (`scripts/evidencias.sh all`), validando el PR de mi compañero.
+* **Evidencia verificable:**  Creación de la rama personal `Docu_Ana` para la documentación.
 
 ### 3. Reflexión sobre la Estrategia
-* **¿Funcionó la estrategia elegida?:** *(Sí / No / Parcialmente)*
-* **Ajustes para la próxima semana:** *(Qué cambiarás en tu método de estudio o desarrollo si la estrategia no fue del todo efectiva)*
+* **¿Funcionó la estrategia elegida?:** Parcialmente. Logré el objetivo, pero perdí tiempo valioso intentando arreglar el script de mi compañero dentro de Docker, cuando la solución era ejecutarlo fuera.
+* **Ajustes para la próxima semana:** Antes de ejecutar comandos a ciegas, leeré con detenimiento el archivo de instrucciones (`benchmarks.md`) y me aseguraré de entender **en qué entorno** (local vs. contenedor) debe correrse cada script. Además, aplicaré el uso de `git stash` para manejar archivos temporales al cambiar de rama.
 
 ---
 
