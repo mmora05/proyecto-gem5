@@ -9,9 +9,9 @@
 #   RESULTS_DIR=/tmp/resultados MAX_JOBS=2 scripts/run_e1.sh --dry-run
 #
 # Documentación: scripts/docu_scripts.md
-# Nota: este módulo NO prescribe una ruta a gem5 porque en este repositorio no
-# existe gem5.opt: README.md y scripts/env.sh lo ubican en /opt/gem5 dentro de
-# la imagen Docker mmora05/gem5-env:latest. Ver los TODO de abajo.
+# gem5 puede ejecutarse de forma nativa o desde la imagen Docker del proyecto;
+# la abstracción vive en lib/runner.sh (gem5_run). Las rutas de abajo son las que
+# se ven DENTRO del entorno elegido (host o contenedor).
 
 # Guard: este archivo se sourcea, nunca se ejecuta directamente.
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
@@ -44,20 +44,32 @@ BIN_DIR="${BIN_DIR:-$REPO_ROOT/bin}"
 SRC_DIR="${SRC_DIR:-$REPO_ROOT/src}"
 CONFIG_DIR="${CONFIG_DIR:-$REPO_ROOT/configs}"
 
-# --- gem5: TODO: rutas no verificadas en este entorno ------------------------
-# No hay gem5.opt dentro del repo (find . -name 'gem5.opt' -> vacío).
-# El README indica /opt/gem5/build/ARM/gem5.opt DENTRO del contenedor Docker.
-# GEM5_PREFIX permite anteponer un wrapper, p.ej.:
-#   GEM5_PREFIX='sudo docker run --rm --user 1000:1000 -v /ruta/repo:/work IMAGE'
-# TODO: al integrar la simulación real, decidir si se usa ese wrapper o un
-# gem5.opt nativo, y documentar el comando exacto en scripts/docu_scripts.md.
-GEM5_ROOT="${GEM5_ROOT:-}"            # TODO: confirmar ruta real de gem5.
-GEM5_BIN="${GEM5_BIN:-}"              # TODO: confirmar ejecutable (gem5.opt/gem5.fast).
-GEM5_BIN_MESI="${GEM5_BIN_MESI:-}"    # TODO: E5 requiere build con PROTOCOL=MESI_Two_Level.
-GEM5_BIN_MOESI="${GEM5_BIN_MOESI:-}"  # TODO: E5 requiere build con PROTOCOL=MOESI_CMP_directory.
-GEM5_CONFIG="${GEM5_CONFIG:-}"        # TODO: se.py de la imagen o configs/custom_se.py.
-GEM5_PREFIX="${GEM5_PREFIX:-}"        # TODO: wrapper Docker (ver scripts/env.sh:g5).
+# --- gem5: abstracción de entorno (ver lib/runner.sh) ------------------------
+# GEM5_MODE=auto usa el gem5.opt del host si existe; si no, Docker.
+# Las rutas GEM5_BIN/GEM5_CONFIG se refieren al entorno elegido: en Docker son
+# las rutas INTERNAS de la imagen; el repo se monta en la MISMA ruta absoluta.
+GEM5_MODE="${GEM5_MODE:-auto}"                       # native|docker|auto
+GEM5_DOCKER_IMAGE="${GEM5_DOCKER_IMAGE:-mmora05/gem5-env:latest}"
+GEM5_ROOT="${GEM5_ROOT:-}"            # raíz de gem5 en el host (opcional).
+GEM5_BIN="${GEM5_BIN:-/opt/gem5/build/ARM/gem5.opt}"
+GEM5_BIN_MESI="${GEM5_BIN_MESI:-$GEM5_BIN}"    # E5: build PROTOCOL=MESI_Two_Level.
+GEM5_BIN_MOESI="${GEM5_BIN_MOESI:-$GEM5_BIN}"  # E5: build PROTOCOL=MOESI_CMP_directory.
+GEM5_CONFIG="${GEM5_CONFIG:-/opt/gem5/configs/deprecated/example/se.py}"
+GEM5_PREFIX="${GEM5_PREFIX:-}"        # prefijo opcional heredado (e.g. "sudo docker ...").
 GEM5_PROTOCOL="${GEM5_PROTOCOL:-}"    # mesi|moesi, vacío = GEM5_BIN genérico.
+
+# Parámetros compartidos de la simulación (idénticos para las 3 CPU de E1).
+GEM5_L1I_SIZE="${GEM5_L1I_SIZE:-32KiB}"
+GEM5_L1D_SIZE="${GEM5_L1D_SIZE:-64KiB}"
+GEM5_L2_SIZE="${GEM5_L2_SIZE:-2MiB}"
+GEM5_CPU_CLOCK="${GEM5_CPU_CLOCK:-1GHz}"
+GEM5_SYS_CLOCK="${GEM5_SYS_CLOCK:-1GHz}"
+GEM5_MEM_SIZE="${GEM5_MEM_SIZE:-2GiB}"
+E1_TIMEOUT="${E1_TIMEOUT:-900}"       # segundos por corrida; 0 desactiva timeout.
+
+# Argumentos extra que un experimento puede pasar al parser (p.ej. E1 fija su
+# patrón de etiquetas y su archivo de métricas). Por defecto, ninguno.
+PARSER_EXTRA_ARGS=()
 
 # --- Defaults de ejecución ---------------------------------------------------
 MAX_JOBS="${MAX_JOBS:-4}"

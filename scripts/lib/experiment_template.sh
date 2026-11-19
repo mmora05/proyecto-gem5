@@ -106,7 +106,7 @@ collect_csv() {
     fi
     if (( DRY_RUN == 1 )); then
         run_cmd_to_file "$csv" "$PYTHON_BIN" "$PARSER" "$exp_dir" \
-            --roi-block "$ROI_BLOCK_INDEX" --plot-format "$PLOT_FORMAT"
+            --roi-block "$ROI_BLOCK_INDEX" "${PARSER_EXTRA_ARGS[@]}" --plot-format "$PLOT_FORMAT"
         return 0
     fi
     # El maestro ya imprimió el bloque completo: no repetirlo desde cada hijo.
@@ -117,7 +117,7 @@ collect_csv() {
     fi
     # Escritura atómica: un parser que falla no debe truncar el CSV anterior.
     if run_cmd_to_file "$tmp" "$PYTHON_BIN" "$PARSER" "$exp_dir" \
-        --roi-block "$ROI_BLOCK_INDEX" --plot-format "$PLOT_FORMAT"; then
+        --roi-block "$ROI_BLOCK_INDEX" "${PARSER_EXTRA_ARGS[@]}" --plot-format "$PLOT_FORMAT"; then
         mv -f -- "$tmp" "$csv"
         return 0
     else
