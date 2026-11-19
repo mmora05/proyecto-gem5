@@ -1,0 +1,18 @@
+# common.metrics - Definiciones de columnas CSV para parse_stats.py.
+#
+# Formato (una por línea):  columna_csv=nombre.del.stat.en.gem5
+# Las líneas que empiezan con '#' y las vacías se ignoran. LC_ALL=C se fija en
+# el parser. Por ahora NO hay columnas activas: es un esqueleto.
+#
+# ADVERTENCIA: los nombres exactos de las estadísticas cambian entre versiones
+# de gem5. Los ejemplos de abajo se tomaron de un stats.txt ya generado en este
+# repo (results/ev12/gemm_scalar/stats.txt) pero HAY QUE VERIFICARLOS contra la
+# versión v26.0.0.0-2-ge97d8fbfbe antes de descomentarlos.
+#
+# Ejemplos NO activados:
+# cycles=system.cpu.numCycles
+# ipc=system.cpu.ipc
+# cpi=system.cpu.cpi
+# instructions=simInsts
+# l1d_misses=system.cpu.dcache.overallMisses::total
+# l2_misses=system.l2.overallMisses::total
