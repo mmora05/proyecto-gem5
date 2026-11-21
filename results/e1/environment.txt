@@ -1,12 +1,12 @@
 # Entorno de ejecución de E1 (generado automáticamente)
-fecha=2026-11-19T07:37:57-06:00
-host=VictusMariano
+fecha=2026-11-21T15:15:25-06:00
+host=ana-Inspiron-3501
 gem5_version=v26.0.0.0-2-ge97d8fbfbe e97d8fbfbe4ff549b2c90183956f719ada856756
 gem5_mode=docker
 gem5_image=mmora05/gem5-env:latest
 gem5_bin=/opt/gem5/build/ARM/gem5.opt
 se_py=/opt/gem5/configs/deprecated/example/se.py
-binario=/home/mariano-m/Desktop/proyecto-gem5/bin/gemm_scalar
+binario=/home/ana/proyecto-gem5/bin/gemm_scalar
 caches=l1i=32KiB l1d=64KiB l2=2MiB
 clocks=cpu=1GHz sys=1GHz
 memoria=2GiB
