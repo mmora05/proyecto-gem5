@@ -15,7 +15,8 @@ Este directorio contiene la infraestructura de scripts en Bash y Python responsa
 * **`run_e5.sh`**: Evaluación de protocolos de coherencia (MESI vs. MOESI) y falso compartido.
 * **`run_e6.sh`**: Exploración del espacio de diseño bajo la restricción de costo $\le 32$.
 * **`lib/`**: Librería Bash compartida (`config`, `logging`, `checks`, `cli`, `runner`, `experiment_template`).
-* **`metrics/common.metrics`**: Definiciones `columna_csv=stat.de.gem5` (por ahora ejemplos comentados).
+* **`metrics/common.metrics`**: Definiciones `columna_csv=stat.de.gem5` (ejemplos comentados).
+* **`metrics/e1.metrics`**: Columnas reales de E1 con alternativas por CPU, `@zero` y derivaciones.
 * **`requirements.txt`**: Dependencias Python del parser (`pandas`, `matplotlib`).
 
 ---
@@ -35,8 +36,8 @@ chmod +x scripts/*.sh scripts/parse_stats.py
 python3 scripts/parse_stats.py results/e1 > results/e1/e1.csv
 ```
 
-> **Nota:** este es un esqueleto. Todavía no hay simulación real: los hooks
-> avisan con un WARN y el pipeline continúa. Si faltan `pandas` o `matplotlib`,
+> **Nota:** E1 ya simula de verdad (6 corridas en Docker); E2–E6 siguen siendo
+> esqueletos y sus hooks avisan con un WARN. Si faltan `pandas` o `matplotlib`,
 > el parser falla con mensaje claro y código 4; la instalación recomendada en
 > Ubuntu 24.04 es `sudo apt install python3-pandas python3-matplotlib` (ver
 > **Requisitos e instalación de dependencias**).
@@ -45,9 +46,9 @@ python3 scripts/parse_stats.py results/e1 > results/e1/e1.csv
 
 # Automatización de experimentos (Paso 05)
 
-Esqueleto ejecutable de extremo a extremo para los seis experimentos GEMM en gem5.
-**Todavía no simula nada**: los hooks avisan con un WARN y el pipeline sigue. El
-objetivo de esta etapa es verificar que cada pieza se invoca correctamente.
+Flujo ejecutable de extremo a extremo para los seis experimentos GEMM en gem5.
+**E1 ya simula de verdad** (TimingSimple/Minor/O3, ver sección propia); en E2–E6
+los hooks todavía avisan con un WARN y el pipeline sigue.
 
 ## Árbol
 
@@ -63,15 +64,76 @@ scripts/
 │  ├─ config.sh                  # rutas y defaults, todo sobreescribible por entorno
 │  ├─ checks.sh                  # require_command / require_file / require_dir / check_python_plot_deps
 │  ├─ cli.sh                     # parser de los flags comunes de los run_eN.sh
-│  ├─ runner.sh                  # run_cmd, launch_job/wait_jobs, gem5_run
+│  ├─ runner.sh                  # run_cmd, launch_job/wait_jobs, gem5_run (native/docker/auto)
 │  └─ experiment_template.sh     # pipeline (Template Method) + hooks + compute_cost
 └─ metrics/
-   └─ common.metrics             # "columna_csv=stat.de.gem5" (ejemplos comentados)
+   ├─ common.metrics             # "columna_csv=stat.de.gem5" (ejemplos comentados)
+   └─ e1.metrics                 # métricas reales de E1 (alias |, @zero, @expresión)
 ```
 
 Salidas: `results/eN/<etiqueta>/` (se pasa a gem5 con `-d`),
 `results/eN/eN.csv` (CSV consolidado) y `results/eN/plots/` (gráficos).
 **`m5out/` no se toca.**
+
+## Experimento E1 (implementado)
+
+Mide la línea base de un núcleo: GEMM escalar con `TimingSimpleCPU`, `MinorCPU` y
+`O3CPU` para N=64 y N=128 (6 corridas), usando **sólo el bloque ROI** de cada
+`stats.txt`. Extrae ciclos, instrucciones, IPC/CPI y fallos L1D/L2, y genera
+`ipc_by_cpu.png` (obligatorio), `cycles_by_cpu.png` y `miss_rates_by_cpu.png`.
+
+```bash
+# Barrido completo (6 corridas, CSV y gráficos)
+scripts/run_e1.sh
+
+# Equivalente a través del maestro
+scripts/run_all.sh -e 1
+
+# Humo: una corrida con N=16 y re-parte del CSV
+scripts/run_e1.sh --sizes 16 --only o3_n16
+
+# Reparsear sin volver a simular (mismo CSV, sin tocar los stats.txt)
+scripts/run_e1.sh --skip-run
+```
+
+Estructura generada:
+
+```text
+results/e1/
+├─ environment.txt            # fecha, host, versión/commit de gem5, modo, imagen,
+│                             # se.py, cachés/relojes/memoria, Python/pandas/matplotlib
+├─ <cpu>_n<N>/                # timing|minor|o3 × N
+│  ├─ gem5.log                # stdout+stderr del simulador
+│  ├─ stats.txt               # dos bloques: índice 0 = ROI (m5_dump_stats)
+│  ├─ config.ini / config.json
+│  └─ duration.txt            # wall_seconds de la corrida
+├─ e1.csv                     # 6 filas; columnas experiment,config,cpu_type,N,...
+├─ plots/                     # ipc_by_cpu.png, cycles_by_cpu.png, miss_rates_by_cpu.png
+└─ E1_analisis.md             # tabla + explicación (borrador, verificar en bitácora)
+```
+
+Parámetros comunes a las tres CPU (definidos en `lib/config.sh`, idénticos para
+que la comparación sea justa): `--num-cpus=1 --caches --l2cache`, L1I 32 KiB,
+L1D 64 KiB, L2 2 MiB, `--cpu-clock=1GHz --sys-clock=1GHz`, `--mem-size=2GiB` y
+`E1_TIMEOUT=900` s por corrida. El binario es `bin/gemm_scalar` (AArch64 estático
+con m5ops); el ROI se delimita en `src/common/bench.c` alrededor del kernel, por
+lo que `m5_reset_stats()` y `m5_dump_stats()` producen el primer volcado.
+
+Cambio de entorno de ejecución:
+
+```bash
+# Auto (default): usa gem5.opt del host si existe; si no, Docker
+scripts/run_e1.sh
+
+# Forzar Docker / otra imagen / modo nativo
+GEM5_MODE=docker GEM5_DOCKER_IMAGE=mmora05/gem5-env:latest scripts/run_e1.sh
+GEM5_MODE=native GEM5_ROOT=/ruta/a/gem5 scripts/run_e1.sh
+```
+
+En Docker el repo se monta en **la misma ruta absoluta** dentro del contenedor y
+se usa `--user "$(id -u):$(id -g)"` para que `results/` no quede como root.
+`gem5_run` coloca `-d DIR` **antes** de `se.py` (obligatorio en gem5 v26) y el
+comando completo se ve con `--dry-run`.
 
 ## Requisitos e instalación de dependencias
 
@@ -185,6 +247,8 @@ el mensaje completo.
 | — | `--check-deps` | — | Sólo importa dependencias; `0` si están, `4` si falta algo (no lee stats) | desactivado |
 | — | `--metrics` | `ARCHIVO` | `columna_csv=stat.gem5`, inyectado por parámetro | `<scripts>/metrics/common.metrics` |
 | — | `--roi-block` | `N` | Índice 0-based del bloque ROI | `ROI_BLOCK_INDEX=0` |
+| — | `--label-pattern` | `PATRÓN` | Patrón de carpeta con `{cpu}`/`{N}` (E1: `{cpu}_n{N}`) | `LABEL_PATTERN` (vacío) |
+| — | `--metadata-mode` | `{legacy,e1}` | Esquema de columnas de metadatos (`e1` → `experiment,config,cpu_type,N`) | `METADATA_MODE=legacy` |
 | — | `--no-header` | — | No escribe cabecera CSV | cabecera sí |
 | — | `--plot` | — | Genera gráficos además del CSV | desactivado en el parser (activado por los `run_eN.sh`) |
 | — | `--plot-dir` | `DIR` | Directorio de gráficos | `<dir>/plots` |
@@ -208,10 +272,19 @@ STDOUT contiene únicamente el CSV; todos los mensajes van a STDERR.
 | `PLOT_FORMAT` | `png` | Formato de gráfico (`--plot-format` lo reemplaza) |
 | `PLOT_ENABLED` | `1` | `1` = `--plot`, `0` = `--no-plot` |
 | `DEPS_PREFLIGHT_DONE` | `0` | Lo exporta el maestro tras imprimir el diagnóstico completo; los hijos muestran sólo un WARN corto |
-| `GEM5_ROOT`, `GEM5_BIN` | vacíos (**TODO**) | No hay `gem5.opt` en el repo |
-| `GEM5_BIN_MESI`, `GEM5_BIN_MOESI` | vacíos (**TODO**) | Dos builds para E5 |
-| `GEM5_CONFIG`, `GEM5_PREFIX` | vacíos (**TODO**) | `se.py`/`custom_se.py` y wrapper Docker |
+| `GEM5_MODE` | `auto` | `native` (gem5.opt del host), `docker` o `auto` (host → fallback Docker) |
+| `GEM5_DOCKER_IMAGE` | `mmora05/gem5-env:latest` | Imagen local usada por `gem5_run`; no se descarga nada |
+| `GEM5_ROOT` | vacío | Raíz opcional de gem5 en el host (par binario/config preferido en modo nativo) |
+| `GEM5_BIN` | `/opt/gem5/build/ARM/gem5.opt` | Ejecutable tal como se ve en el entorno elegido (ruta interna en Docker) |
+| `GEM5_BIN_MESI`, `GEM5_BIN_MOESI` | `= GEM5_BIN` | Builds alternativos para E5 |
+| `GEM5_CONFIG` | `/opt/gem5/configs/deprecated/example/se.py` | Script de configuración (también existe `configs/example/se.py` en la imagen) |
+| `GEM5_PREFIX` | vacío | Prefijo opcional heredado (p.ej. un wrapper `sudo docker ...`) |
 | `GEM5_PROTOCOL` | vacío | `mesi`/`moesi`: selecciona binario en `gem5_run` |
+| `GEM5_L1I_SIZE`, `GEM5_L1D_SIZE`, `GEM5_L2_SIZE` | `32KiB`, `64KiB`, `2MiB` | Cachés compartidas por las 3 CPU de E1 |
+| `GEM5_CPU_CLOCK`, `GEM5_SYS_CLOCK`, `GEM5_MEM_SIZE` | `1GHz`, `1GHz`, `2GiB` | Relojes y memoria simulada de E1 |
+| `E1_TIMEOUT` | `900` | Segundos máximos por corrida (`0` desactiva `timeout`) |
+| `LABEL_PATTERN`, `METADATA_MODE` | vacío, `legacy` | Equivalentes a `--label-pattern` y `--metadata-mode` del parser |
+| `PARSER_EXTRA_ARGS` | `()` | Array Bash con argumentos extra que el experimento pasa a `collect_csv` |
 | `STRICT`, `DRY_RUN`, `VERBOSE`, `CLEAN`, `SKIP_RUN`, `ONLY_LABEL` | `0`/vacío | Igual que los flags |
 
 ### (e) Códigos de salida
@@ -227,6 +300,10 @@ STDOUT contiene únicamente el CSV; todos los mensajes van a STDERR.
 ### (f) Ejemplos listos para copiar
 
 ```bash
+# E1 completo (6 corridas reales) y su análisis
+scripts/run_e1.sh
+cat results/e1/e1.csv
+
 # Todos los experimentos
 scripts/run_all.sh
 
@@ -266,8 +343,15 @@ python3 scripts/parse_stats.py --check-deps
 python3 scripts/parse_stats.py results/e2 > /tmp/e2.csv
 python3 scripts/parse_stats.py results/e2 --plot --plot-dir results/e2/plots > /tmp/e2.csv
 
-# Sobreescribir una variable de entorno
-GEM5_ROOT=/otra/ruta scripts/run_all.sh -e 1
+# Forzar un modo de ejecución de gem5
+GEM5_MODE=docker scripts/run_e1.sh --dry-run
+GEM5_MODE=native GEM5_ROOT=/otra/ruta scripts/run_e1.sh --dry-run
+
+# Parser manual de E1 (mismo esquema que usa run_e1.sh)
+python3 scripts/parse_stats.py results/e1 \
+  --metrics scripts/metrics/e1.metrics --label-pattern '{cpu}_n{N}' \
+  --metadata-mode e1 --roi-block 0 --plot --plot-dir results/e1/plots \
+  > /tmp/e1.csv
 ```
 
 ---
@@ -339,11 +423,17 @@ exp_cleanup() { :; }
 ## Notas sobre la ROI y el parser
 
 - La región de interés va entre `m5_reset_stats()` y `m5_dump_stats()`
-  (`src/common/roi.h`). Sólo se parsea ese bloque; nunca el de inicialización ni
-  el volcado final. `ROI_BLOCK_INDEX`/`--roi-block` es 0-based y hay que
-  contrastarlo con un `stats.txt` real de la versión `v26.0.0.0-2-ge97d8fbfbe`.
-- En los `stats.txt` ya presentes en `results/ev12/` hay dos bloques; el
-  índice `0` parece ser la ROI. Es una observación, no una confirmación.
+  (`src/common/roi.h`, llamados desde `src/common/bench.c` alrededor del kernel).
+  Sólo se parsea ese bloque; nunca el de inicialización ni el volcado final.
+  `ROI_BLOCK_INDEX`/`--roi-block` es 0-based.
+- **Índice 0 confirmado** con `stats.txt` reales de gem5
+  `v26.0.0.0-2-ge97d8fbfbe` (6 corridas de E1): el primer volcado tiene ~8.1·N³
+  instrucciones (sólo el kernel) y el segundo ~2× más (incluye init y
+  verificación). El parser avisa si el factor sale de [1, 30]·N³ en modo `e1`.
+- Los nombres de stats difieren entre CPU; `metrics/e1.metrics` centraliza las
+  alternativas (`|`), el centinela `@zero` (gem5 omite contadores a cero en la
+  ROI) y las derivaciones (`@instructions/cycles` para IPC, etc.). Agregar una
+  métrica o una CPU no requiere tocar el parser.
 - Directorio vacío o sin `stats.txt`: cabecera (o nada con `--no-header`), WARN
   por STDERR y código `0`. Directorio inexistente: código `4`.
 - Si el parser devuelve `4` por dependencias faltantes, `collect_csv` avisa y
@@ -367,8 +457,10 @@ exp_cleanup() { :; }
 ### Dependencias Python
 
 Verificar con `python3 scripts/parse_stats.py --check-deps` (STDERR; `0`/`4`).
-Si falta alguna (en este entorno falta `pandas`; `matplotlib 3.6.3` sí está),
-seguir la **Instalación de dependencias** de arriba: Opción A con
+En el entorno usado para E1 están disponibles `pandas 2.1.4` y
+`matplotlib 3.6.3` en el host (Python 3.12.3); la imagen Docker tiene Python
+3.10.12 pero no estas librerías, por lo que el parser se ejecuta siempre en el
+host. Si falta alguna, seguir la **Instalación de dependencias** de arriba: Opción A con
 `sudo apt install python3-pandas python3-matplotlib` u Opción B con venv y
 `pip install -r scripts/requirements.txt`. No uses `pip` directo con el Python
 del sistema (PEP 668). Los scripts no instalan nada: el parser falla con código

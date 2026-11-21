@@ -1,0 +1,21 @@
+# e1.metrics - Columnas del CSV de E1 (sólo bloque ROI, índice 0).
+#
+# Formato: columna_csv=nombre.stat.gem5|alternativa|@zero|@expresion
+#   '|' probando alternativas en orden (los nombres cambian entre versiones/CPU).
+#   '@zero' se usa para contadores que gem5 OMITE cuando valen 0 (p.ej. fallos
+#           L1D de TimingSimple/Minor en la ROI); no es un dato inventado:
+#           overallHits == overallAccesses en esos stats.txt.
+#   '@col1/col2' deriva el valor si ningún stat directo está presente.
+#
+# Verificado en stats.txt reales de gem5 v26.0.0.0-2-ge97d8fbfbe con
+# TimingSimpleCPU, MinorCPU y O3CPU (N=16, primer bloque = ROI).
+cycles=system.cpu.numCycles
+instructions=system.cpu.thread_0.numInsts|simInsts|system.cpu.commitStats0.numInsts
+ipc=system.cpu.ipc|@instructions/cycles
+cpi=system.cpu.cpi|@cycles/instructions
+l1d_accesses=system.cpu.dcache.overallAccesses::total|system.cpu.dcache.demandAccesses::total
+l1d_misses=system.cpu.dcache.overallMisses::total|system.cpu.dcache.demandMisses::total|@zero
+l1d_miss_rate=system.cpu.dcache.overallMissRate::total|@l1d_misses/l1d_accesses
+l2_accesses=system.l2.overallAccesses::total|system.l2.demandAccesses::total
+l2_misses=system.l2.overallMisses::total|system.l2.demandMisses::total|@zero
+l2_miss_rate=system.l2.overallMissRate::total|@l2_misses/l2_accesses
