@@ -8,8 +8,8 @@ gem5 is copyrighted software; use the --copyright option for details.
 
 gem5 version 26.0.0.0
 gem5 compiled Oct 30 2026 01:16:15
-gem5 started Nov 21 2026 21:15:27
-gem5 executing on 08f6bfd6bcf6, pid 1
+gem5 started Nov 22 2026 05:49:13
+gem5 executing on f99093d2bc9b, pid 1
 command line: /opt/gem5/build/ARM/gem5.opt -d /home/ana/proyecto-gem5/results/e1/timing_n128 /opt/gem5/configs/deprecated/example/se.py --cpu-type=TimingSimpleCPU --num-cpus=1 --caches --l2cache --l1i_size=32KiB --l1d_size=64KiB --l2_size=2MiB --cpu-clock=1GHz --sys-clock=1GHz --mem-size=2GiB -c /home/ana/proyecto-gem5/bin/gemm_scalar -o 128
 
 info: Standard input is not a terminal, disabling listeners.
@@ -19,4 +19,4 @@ src/sim/mem_state.cc:443: info: Increasing stack size by one page.
 src/arch/arm/insts/pseudo.cc:174: warn: 	instruction 'bti' unimplemented
 src/sim/syscall_emul.cc:86: warn: ignoring syscall mprotect(...)
 [gemm_scalar] N=128 resultado=CORRECTO
-Exiting @ tick 96182501000 because exiting with last active thread context
+Exiting @ tick 96182108000 because exiting with last active thread context
