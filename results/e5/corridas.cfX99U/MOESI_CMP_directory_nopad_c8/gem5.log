@@ -1,0 +1,81 @@
+warn: The se.py script is deprecated. It will be removed in future releases of  gem5.
+warn: Directory_Controller is deprecated. Use MOESI_CMP_directory_Directory_Controller instead
+Global frequency set at 1000000000000 ticks per second
+src/mem/dram_interface.cc:691: warn: DRAM device capacity (8192 Mbytes) does not match the address range assigned (512 Mbytes)
+src/base/statistics.hh:279: warn: One of the stats is a legacy stat. Legacy stat is a stat that does not belong to any statistics::Group. Legacy stat is deprecated.
+src/base/statistics.hh:279: warn: One of the stats is a legacy stat. Legacy stat is a stat that does not belong to any statistics::Group. Legacy stat is deprecated.
+src/base/remote_gdb.cc:418: warn: Sockets disabled, not accepting gdb connections
+gem5 Simulator System.  https://www.gem5.org
+gem5 is copyrighted software; use the --copyright option for details.
+
+gem5 version 26.0.0.0
+gem5 compiled Nov 22 2026 04:46:13
+gem5 started Nov 22 2026 05:10:55
+gem5 executing on 6af51f5ceaa4, pid 1
+command line: /gem5-e5/MOESI_CMP_directory/gem5.opt -d results/e5/corridas.cfX99U/MOESI_CMP_directory_nopad_c8 /gem5-e5/MOESI_CMP_directory/configs/deprecated/example/se.py -n 8 --ruby --cpu-type=TimingSimpleCPU -c /workspace/bin/false_sharing -o '8 nopad 100000'
+
+info: Standard input is not a terminal, disabling listeners.
+**** REAL SIMULATION ****
+src/mem/ruby/system/Sequencer.cc:750: warn: Replacement policy updates recently became the responsibility of SLICC state machines. Make sure to setMRU() near callbacks in .sm files!
+src/sim/syscall_emul.cc:86: warn: ignoring syscall set_robust_list(...)
+src/sim/mem_state.cc:443: info: Increasing stack size by one page.
+src/arch/arm/insts/pseudo.cc:174: warn: 	instruction 'bti' unimplemented
+src/sim/syscall_emul.cc:86: warn: ignoring syscall mprotect(...)
+src/sim/syscall_emul.cc:86: warn: ignoring syscall rt_sigaction(...)
+src/sim/syscall_emul.cc:97: warn: ignoring syscall rt_sigprocmask(...)
+      (further warnings will be suppressed)
+src/sim/syscall_emul.cc:86: warn: ignoring syscall mprotect(...)
+src/sim/power_state.cc:105: warn: PowerState: Already in the requested power state, request ignored
+src/arch/arm/isa.cc:1421: warn: User mode does not have SPSR
+src/arch/arm/isa.cc:1421: warn: User mode does not have SPSR
+src/sim/syscall_emul.cc:86: warn: ignoring syscall mprotect(...)
+src/arch/arm/isa.cc:1421: warn: User mode does not have SPSR
+src/arch/arm/isa.cc:1421: warn: User mode does not have SPSR
+src/sim/syscall_emul.cc:86: warn: ignoring syscall mprotect(...)
+src/sim/syscall_emul.cc:86: warn: ignoring syscall set_robust_list(...)
+src/arch/arm/insts/pseudo.cc:174: warn: 	instruction 'bti' unimplemented
+src/arch/arm/isa.cc:1421: warn: User mode does not have SPSR
+src/arch/arm/isa.cc:1421: warn: User mode does not have SPSR
+src/sim/syscall_emul.cc:86: warn: ignoring syscall set_robust_list(...)
+src/sim/syscall_emul.cc:86: warn: ignoring syscall mprotect(...)
+src/arch/arm/insts/pseudo.cc:174: warn: 	instruction 'bti' unimplemented
+src/arch/arm/isa.cc:1421: warn: User mode does not have SPSR
+src/arch/arm/isa.cc:1421: warn: User mode does not have SPSR
+src/sim/syscall_emul.cc:86: warn: ignoring syscall set_robust_list(...)
+src/sim/syscall_emul.cc:86: warn: ignoring syscall mprotect(...)
+src/arch/arm/insts/pseudo.cc:174: warn: 	instruction 'bti' unimplemented
+src/arch/arm/isa.cc:1421: warn: User mode does not have SPSR
+src/arch/arm/isa.cc:1421: warn: User mode does not have SPSR
+src/sim/syscall_emul.cc:86: warn: ignoring syscall set_robust_list(...)
+src/sim/syscall_emul.cc:86: warn: ignoring syscall mprotect(...)
+src/arch/arm/insts/pseudo.cc:174: warn: 	instruction 'bti' unimplemented
+src/arch/arm/isa.cc:1421: warn: User mode does not have SPSR
+src/arch/arm/isa.cc:1421: warn: User mode does not have SPSR
+src/sim/syscall_emul.cc:86: warn: ignoring syscall set_robust_list(...)
+src/sim/syscall_emul.cc:86: warn: ignoring syscall mprotect(...)
+src/arch/arm/insts/pseudo.cc:174: warn: 	instruction 'bti' unimplemented
+src/arch/arm/isa.cc:1421: warn: User mode does not have SPSR
+src/arch/arm/isa.cc:1421: warn: User mode does not have SPSR
+src/sim/syscall_emul.cc:86: warn: ignoring syscall set_robust_list(...)
+src/arch/arm/insts/pseudo.cc:174: warn: 	instruction 'bti' unimplemented
+src/sim/syscall_emul.cc:86: warn: ignoring syscall set_robust_list(...)
+src/arch/arm/insts/pseudo.cc:174: warn: 	instruction 'bti' unimplemented
+src/sim/syscall_emul.cc:86: warn: ignoring syscall madvise(...)
+src/sim/syscall_emul.cc:86: warn: ignoring syscall madvise(...)
+src/sim/syscall_emul.cc:86: warn: ignoring syscall madvise(...)
+src/sim/syscall_emul.cc:86: warn: ignoring syscall madvise(...)
+src/sim/syscall_emul.cc:86: warn: ignoring syscall madvise(...)
+src/sim/syscall_emul.cc:86: warn: ignoring syscall madvise(...)
+src/sim/syscall_emul.cc:86: warn: ignoring syscall madvise(...)
+[false_sharing] layout=nopad separacion=8 B base=0x4a91c0 (base mod 64 = 0)
+  hilo 0: direccion=0x4a91c0 linea_de_cache=0x12a47
+  hilo 1: direccion=0x4a91c8 linea_de_cache=0x12a47
+  hilo 2: direccion=0x4a91d0 linea_de_cache=0x12a47
+  hilo 3: direccion=0x4a91d8 linea_de_cache=0x12a47
+  hilo 4: direccion=0x4a91e0 linea_de_cache=0x12a47
+  hilo 5: direccion=0x4a91e8 linea_de_cache=0x12a47
+  hilo 6: direccion=0x4a91f0 linea_de_cache=0x12a47
+  hilo 7: direccion=0x4a91f8 linea_de_cache=0x12a47
+  lineas de cache distintas: 1 de 8 hilos
+[false_sharing] hilos=8 layout=nopad iteraciones=100000 resultado=CORRECTO
+Exiting @ tick 8395336000 because exiting with last active thread context

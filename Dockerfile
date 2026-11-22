@@ -34,8 +34,17 @@ RUN git clone https://github.com/gem5/gem5.git gem5
 
 # Compilar gem5 con los protocolos requeridos dentro de /opt/gem5
 WORKDIR /opt/gem5
-RUN scons build/ARM/gem5.opt -j$(nproc) PROTOCOL=MESI_Two_Level
-RUN scons build/ARM/gem5.opt -j$(nproc) PROTOCOL=MOESI_CMP_directory
+# RUN scons build/ARM/gem5.opt -j$(nproc) PROTOCOL=MESI_Two_Level
+# RUN scons build/ARM/gem5.opt -j$(nproc) PROTOCOL=MOESI_CMP_directory
+# Crear una configuración ARM y habilitar MESI para este ejecutable.
+RUN scons defconfig build/ARM_MESI build_opts/ARM \
+    && scons setconfig build/ARM_MESI RUBY_PROTOCOL_MESI_Two_Level=y \
+    && scons -j1"${E5_BUILD_JOBS}" build/ARM_MESI/gem5.opt
+
+# Crear una configuración ARM independiente para MOESI.
+RUN scons defconfig build/ARM_MOESI build_opts/ARM \
+    && scons setconfig build/ARM_MOESI RUBY_PROTOCOL_MOESI_CMP_directory=y \
+    && scons -j1"${E5_BUILD_JOBS}" build/ARM_MOESI/gem5.opt
 
 # Directorio de trabajo final para cuando se monte el volumen del proyecto
 WORKDIR /workspace

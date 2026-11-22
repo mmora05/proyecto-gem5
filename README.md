@@ -206,7 +206,7 @@ Modelos funcionales sin pipeline detallado. Son rápidos y sirven para pruebas d
 | **E2** | Núcleo Superescalar (Ancho y ROB) | Integrante 1 | Pendiente | `./scripts/run_e2.sh` |
 | **E3** | Extensiones Vectoriales (SVE + VL) | Integrante 2 | Pendiente | `./scripts/run_e3.sh` |
 | **E4** | Multiprocesador (Speedup y Amdahl) | Integrante 3 | Pendiente | `./scripts/run_e4.sh` |
-| **E5** | Coherencia de Caché (MESI vs MOESI) | Integrante 4 | Pendiente | `./scripts/run_e5.sh` |
+| **E5** | Coherencia de Caché (MESI vs MOESI) | Integrante 4 | Pendiente | `./scripts/run_e5.sh` [Guía de E5](scripts/guia_e5.md)|
 | **E6** | Exploración bajo Presupuesto (Costo $\le 32$) | Todo el grupo | Pendiente | `./scripts/run_e6.sh` |
 
 ---
