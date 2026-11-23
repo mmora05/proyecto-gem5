@@ -10,9 +10,9 @@ gem5 is copyrighted software; use the --copyright option for details.
 
 gem5 version 26.0.0.0
 gem5 compiled Nov 22 2026 04:47:47
-gem5 started Nov 22 2026 05:52:20
-gem5 executing on cb0a701bc1c1, pid 1
-command line: /gem5-e5/MESI_Two_Level/gem5.opt -d /home/ana/proyecto-gem5/results/e5/MESI_Two_Level_pad_c4 /gem5-e5/MESI_Two_Level/configs/deprecated/example/se.py -n 4 --ruby --cpu-type=TimingSimpleCPU -c /home/ana/proyecto-gem5/bin/false_sharing -o '4 pad 100000'
+gem5 started Nov 23 2026 00:33:02
+gem5 executing on 8ef24d04cdaa, pid 1
+command line: /gem5-e5/MESI_Two_Level/gem5.opt -d /home/mariano-m/Desktop/proyecto-gem5/results/e5/MESI_Two_Level_pad_c4 /gem5-e5/MESI_Two_Level/configs/deprecated/example/se.py -n 4 --ruby --cpu-type=TimingSimpleCPU -c /home/mariano-m/Desktop/proyecto-gem5/bin/false_sharing -o '4 pad 100000'
 
 info: Standard input is not a terminal, disabling listeners.
 **** REAL SIMULATION ****

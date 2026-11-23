@@ -10,9 +10,9 @@ gem5 is copyrighted software; use the --copyright option for details.
 
 gem5 version 26.0.0.0
 gem5 compiled Nov 22 2026 04:46:13
-gem5 started Nov 22 2026 05:58:22
-gem5 executing on edb47ab2f90a, pid 1
-command line: /gem5-e5/MOESI_CMP_directory/gem5.opt -d /home/ana/proyecto-gem5/results/e5/MOESI_CMP_directory_gemm_n128_c8 /gem5-e5/MOESI_CMP_directory/configs/deprecated/example/se.py -n 8 --ruby --cpu-type=TimingSimpleCPU -c /home/ana/proyecto-gem5/bin/gemm_omp -o '128 8'
+gem5 started Nov 23 2026 00:35:54
+gem5 executing on a9bbb6ae232c, pid 1
+command line: /gem5-e5/MOESI_CMP_directory/gem5.opt -d /home/mariano-m/Desktop/proyecto-gem5/results/e5/MOESI_CMP_directory_gemm_n128_c8 /gem5-e5/MOESI_CMP_directory/configs/deprecated/example/se.py -n 8 --ruby --cpu-type=TimingSimpleCPU -c /home/mariano-m/Desktop/proyecto-gem5/bin/gemm_omp -o '128 8'
 
 info: Standard input is not a terminal, disabling listeners.
 **** REAL SIMULATION ****
@@ -56,12 +56,12 @@ src/arch/arm/insts/pseudo.cc:174: warn: 	instruction 'bti' unimplemented
 src/arch/arm/isa.cc:1421: warn: User mode does not have SPSR
 src/arch/arm/isa.cc:1421: warn: User mode does not have SPSR
 src/sim/syscall_emul.cc:86: warn: ignoring syscall mprotect(...)
-src/arch/arm/isa.cc:1421: warn: User mode does not have SPSR
-src/arch/arm/isa.cc:1421: warn: User mode does not have SPSR
 src/sim/syscall_emul.cc:86: warn: ignoring syscall set_robust_list(...)
+src/arch/arm/isa.cc:1421: warn: User mode does not have SPSR
+src/arch/arm/isa.cc:1421: warn: User mode does not have SPSR
 src/arch/arm/insts/pseudo.cc:174: warn: 	instruction 'bti' unimplemented
 src/sim/syscall_emul.cc:86: warn: ignoring syscall set_robust_list(...)
 src/arch/arm/insts/pseudo.cc:174: warn: 	instruction 'bti' unimplemented
 [gemm_omp] hilos solicitados = 8
 [gemm_omp] N=128 resultado=CORRECTO
-Exiting @ tick 28049101500 because exiting with last active thread context
+Exiting @ tick 28049535500 because exiting with last active thread context

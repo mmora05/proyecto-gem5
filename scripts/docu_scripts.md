@@ -17,6 +17,7 @@ Este directorio contiene la infraestructura de scripts en Bash y Python responsa
 * **`lib/`**: Librería Bash compartida (`config`, `logging`, `checks`, `cli`, `runner`, `experiment_template`).
 * **`metrics/common.metrics`**: Definiciones `columna_csv=stat.de.gem5` (ejemplos comentados).
 * **`metrics/e1.metrics`**: Columnas reales de E1 con alternativas por CPU, `@zero` y derivaciones.
+* **`metrics/e2.metrics`**: Columnas reales de E2 (ancho/ROB, predicción de saltos, eventos de ROB/IQ/LQ llenos y proxies `_proxy`).
 * **`requirements.txt`**: Dependencias Python del parser (`pandas`, `matplotlib`).
 
 ---
@@ -36,8 +37,9 @@ chmod +x scripts/*.sh scripts/parse_stats.py
 python3 scripts/parse_stats.py results/e1 > results/e1/e1.csv
 ```
 
-> **Nota:** E1 ya simula de verdad (6 corridas en Docker); E2–E6 siguen siendo
-> esqueletos y sus hooks avisan con un WARN. Si faltan `pandas` o `matplotlib`,
+> **Nota:** E1 (6 corridas), E2 (24 corridas) y E5 ya simulan de verdad;
+> E3, E4 y E6 siguen siendo esqueletos y sus hooks avisan con un WARN.
+> Si faltan `pandas` o `matplotlib`,
 > el parser falla con mensaje claro y código 4; la instalación recomendada en
 > Ubuntu 24.04 es `sudo apt install python3-pandas python3-matplotlib` (ver
 > **Requisitos e instalación de dependencias**).
@@ -47,8 +49,9 @@ python3 scripts/parse_stats.py results/e1 > results/e1/e1.csv
 # Automatización de experimentos (Paso 05)
 
 Flujo ejecutable de extremo a extremo para los seis experimentos GEMM en gem5.
-**E1 ya simula de verdad** (TimingSimple/Minor/O3, ver sección propia); en E2–E6
-los hooks todavía avisan con un WARN y el pipeline sigue.
+**E1 y E2 ya simulan de verdad** (ver secciones propias); E5 también tiene su
+generador de CSV. En E3, E4 y E6 los hooks todavía avisan con un WARN y el
+pipeline sigue.
 
 ## Árbol
 
@@ -66,9 +69,12 @@ scripts/
 │  ├─ cli.sh                     # parser de los flags comunes de los run_eN.sh
 │  ├─ runner.sh                  # run_cmd, launch_job/wait_jobs, gem5_run (native/docker/auto)
 │  └─ experiment_template.sh     # pipeline (Template Method) + hooks + compute_cost
-└─ metrics/
-   ├─ common.metrics             # "columna_csv=stat.de.gem5" (ejemplos comentados)
-   └─ e1.metrics                 # métricas reales de E1 (alias |, @zero, @expresión)
+├─ metrics/
+│  ├─ common.metrics             # "columna_csv=stat.de.gem5" (ejemplos comentados)
+│  ├─ e1.metrics                 # métricas reales de E1 (alias |, @zero, @expresión)
+│  ├─ e2.metrics                 # métricas reales de E2 (alias |, @cuenta, @expresión)
+│  └─ e5.metrics                 # métricas reales de E5 (alias |, @zero, @expresión)
+└─ guia_e2.md                    # guía reproducible de E2 (instalación, ejecución, verificación)
 ```
 
 Salidas: `results/eN/<etiqueta>/` (se pasa a gem5 con `-d`),
@@ -134,6 +140,84 @@ En Docker el repo se monta en **la misma ruta absoluta** dentro del contenedor y
 se usa `--user "$(id -u):$(id -g)"` para que `results/` no quede como root.
 `gem5_run` coloca `-d DIR` **antes** de `se.py` (obligatorio en gem5 v26) y el
 comando completo se ve con `--dry-run`.
+
+## Experimento E2 (implementado)
+
+Barrido superescalar de un núcleo O3CPU: ancho 1/2/4/8 × ROB 32/64/192 ×
+N=64/128 → **24 corridas** (12 configuraciones por N). Responde *¿dónde se
+satura el IPC y por qué?* usando **sólo el bloque ROI** (índice 0) de cada
+`stats.txt`. Todo lo demás es idéntico a E1 (cachés, relojes, memoria, 1 núcleo),
+salvo un timebuffer O3 fijo de 16 slots por una limitación de gem5 v26 (ver abajo).
+
+```bash
+# Barrido completo (24 corridas, CSV y 4 gráficos)
+scripts/run_e2.sh
+
+# Equivalente a través del maestro (mismo CSV)
+scripts/run_all.sh -e 2
+
+# Humo: una configuración con N=16
+scripts/run_e2.sh --sizes 16 --only w2_rob64_n16
+
+# Reparsear sin simular (regenera CSV y gráficos desde los stats.txt)
+scripts/run_e2.sh --skip-run
+
+# Sólo una configuración / un tamaño
+scripts/run_e2.sh --only w8_rob192_n128
+scripts/run_e2.sh --sizes 128
+
+# El maestro reenvía flags propios tras '--'
+scripts/run_all.sh -e 2 -- --skip-run --no-plot
+```
+
+Estructura generada:
+
+```text
+results/e2/
+├─ environment.txt            # fecha, gem5 (versión/commit), modo/imagen, se.py,
+│                             # barridos, parámetros fijos, Python/pandas/matplotlib
+├─ w<W>_rob<R>_n<N>/          # 24 carpetas; p.ej. w4_rob64_n128
+│  ├─ gem5.log                # stdout+stderr del simulador
+│  ├─ stats.txt               # bloque 0 = ROI, bloque 1 = volcado final
+│  ├─ config.ini / config.json# se verifica contra los valores pedidos
+│  └─ duration.txt            # wall_seconds de la corrida
+├─ e2.csv                     # 24 filas: experiment,config,width,rob,N,cycles,...
+├─ plots/                     # ipc_vs_width.png, ipc_heatmap.png,
+│                             # resource_stalls.png, branch_mispredicts.png
+└─ E2_analisis.md             # tabla + respuesta a la pregunta guía
+```
+
+**Parámetros ligados al ancho** (definidos una sola vez en `E2_WIDTH_PARAMS`
+de `run_e2.sh`): `fetchWidth`, `decodeWidth`, `renameWidth`, `dispatchWidth`,
+`issueWidth`, `wbWidth`, `commitWidth` = W; `numROBEntries` = R. Se pasan con
+`-P/--param system.cpu[0].<param>=<valor>` (verificado en gem5 26.0.0.0).
+`squashWidth` es `OptionalParam` sin valor (None) y **no se varía**. El IQ no se
+llama `numIQEntries` en esta versión: es `system.cpu[0].instQueues[0].numEntries`
+(fijo en 64, igual que en E1), al igual que LQ/SQ=32 y registros físicos 256/256.
+`forwardComSize=backComSize=16` es **fijo para las 24 corridas**: con el default
+de 5, gem5 v26 hace `panic: TimeBuffer out-of-bounds access!` para W=1 (y W=2
+con ROB 192); fijarlo para todos evita introducir un segundo factor variable.
+
+Tras cada corrida se comprueban `resultado=CORRECTO`, los dos bloques de
+estadísticas y, leyendo `config.json`, que los 7 anchos, `numROBEntries` y los
+dos timebuffers tengan exactamente el valor pedido; cualquier diferencia falla
+la corrida con etiqueta, parámetro, esperado y obtenido. El parser valida además
+que las instrucciones sean constantes por N (< 0.1 %) e iguales al O3 de E1
+(`results/e1/e1.csv`, sólo lectura), que `IPC <= ancho` y que no haya `nan`/`inf`.
+
+Columnas del CSV: básicas de la ROI (`cycles`, `instructions`, `ipc`, `cpi`),
+predicción (`branch_lookups`, `branch_mispredicts`, `branch_mispredict_rate`) y
+presión de recursos (`rob_full_events`, `iq_full_events`, `lq_full_events`,
+`sq_full_events`, `full_registers_events`, `rename_block_cycles`,
+`issued_per_cycle`, `commit_bw_limited_cycles`, `icache_stall_cycles`,
+`l1d_miss_rate`, `l2_miss_rate`, `fu_busy_float_mult`, `rob_reads`, `rob_writes`).
+Las columnas `*_proxy_pct` son **derivadas** (ciclos bloqueados / ciclos de la
+ROI × 100): gem5 no expone ocupación media de ROB/IQ, así que son indicadores
+de presión, no ocupación directa.
+
+Tiempos medidos en esta sesión con `-j 4` en 16 núcleos / 31 GiB RAM:
+11–22 s por corrida con N=64, 66–147 s con N=128; barrido completo 680 s
+(11 min 20 s). El disco disponible era de 4.8 GiB; cada corrida genera ~0.7 MiB.
 
 ## Requisitos e instalación de dependencias
 
@@ -248,7 +332,7 @@ el mensaje completo.
 | — | `--metrics` | `ARCHIVO` | `columna_csv=stat.gem5`, inyectado por parámetro | `<scripts>/metrics/common.metrics` |
 | — | `--roi-block` | `N` | Índice 0-based del bloque ROI | `ROI_BLOCK_INDEX=0` |
 | — | `--label-pattern` | `PATRÓN` | Patrón de carpeta con `{cpu}`/`{N}` (E1: `{cpu}_n{N}`) | `LABEL_PATTERN` (vacío) |
-| — | `--metadata-mode` | `{legacy,e1}` | Esquema de columnas de metadatos (`e1` → `experiment,config,cpu_type,N`) | `METADATA_MODE=legacy` |
+| — | `--metadata-mode` | `{legacy,e1,e2}` | Esquema de metadatos (`e1` → `experiment,config,cpu_type,N`; `e2` → `experiment,config,width,rob,N`) | `METADATA_MODE=legacy` |
 | — | `--no-header` | — | No escribe cabecera CSV | cabecera sí |
 | — | `--plot` | — | Genera gráficos además del CSV | desactivado en el parser (activado por los `run_eN.sh`) |
 | — | `--plot-dir` | `DIR` | Directorio de gráficos | `<dir>/plots` |
@@ -283,7 +367,10 @@ STDOUT contiene únicamente el CSV; todos los mensajes van a STDERR.
 | `GEM5_L1I_SIZE`, `GEM5_L1D_SIZE`, `GEM5_L2_SIZE` | `32KiB`, `64KiB`, `2MiB` | Cachés compartidas por las 3 CPU de E1 |
 | `GEM5_CPU_CLOCK`, `GEM5_SYS_CLOCK`, `GEM5_MEM_SIZE` | `1GHz`, `1GHz`, `2GiB` | Relojes y memoria simulada de E1 |
 | `E1_TIMEOUT` | `900` | Segundos máximos por corrida (`0` desactiva `timeout`) |
-| `LABEL_PATTERN`, `METADATA_MODE` | vacío, `legacy` | Equivalentes a `--label-pattern` y `--metadata-mode` del parser |
+| `E2_WIDTHS` | `1 2 4 8` | Anchos del barrido de E2 (sólo esos valores; otro → código 2) |
+| `E2_ROBS` | `32 64 192` | Tamaños de ROB de E2 (sólo esos valores; otro → código 2) |
+| `E2_TIMEOUT` | `900` | Segundos por corrida de E2; se aplica en el punto de llamada a `gem5_run` (que internamente lee `E1_TIMEOUT`), sin tocar `lib/runner.sh` |
+| `LABEL_PATTERN`, `METADATA_MODE` | vacío, `legacy` | Equivalentes a `--label-pattern` y `--metadata-mode` del parser (E2 usa `e2`) |
 | `PARSER_EXTRA_ARGS` | `()` | Array Bash con argumentos extra que el experimento pasa a `collect_csv` |
 | `STRICT`, `DRY_RUN`, `VERBOSE`, `CLEAN`, `SKIP_RUN`, `ONLY_LABEL` | `0`/vacío | Igual que los flags |
 
