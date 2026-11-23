@@ -22,8 +22,10 @@ el centinela ``@zero`` para contadores que gem5 omite cuando valen 0, y
 expresiones derivadas ``@col1/col2`` (ver load_metrics_config).
 
 Uso:
-    python3 scripts/parse_stats.py results/e2 > results/e2/e2.csv
-    python3 scripts/parse_stats.py results/e2 --plot --plot-dir results/e2/plots
+    python3 scripts/parse_stats.py results/e2 --metrics scripts/metrics/e2.metrics \
+        --metadata-mode e2 > results/e2/e2.csv
+    python3 scripts/parse_stats.py results/e2 --metrics scripts/metrics/e2.metrics \
+        --metadata-mode e2 --plot --plot-dir results/e2/plots
     python3 scripts/parse_stats.py --check-deps
 
 Instalación recomendada en Ubuntu 24.04 (PEP 668 bloquea pip del sistema):
@@ -59,6 +61,8 @@ EXIT_DEPENDENCY = 4
 METADATA_COLUMNS: Tuple[str, ...] = ("experiment", "label", "n", "roi_block")
 # Esquema alternativo para E1 (columnas exigidas por la guía del experimento).
 E1_METADATA_COLUMNS: Tuple[str, ...] = ("experiment", "config", "cpu_type", "N")
+# Esquema de E2: una fila por combinación ancho × ROB × N.
+E2_METADATA_COLUMNS: Tuple[str, ...] = ("experiment", "config", "width", "rob", "N")
 SCRIPT_DIR = Path(__file__).resolve().parent
 DEFAULT_METRICS = SCRIPT_DIR / "metrics" / "common.metrics"
 
@@ -75,6 +79,25 @@ pd: Any = None
 Plotter = Callable[["pd.DataFrame", Path, str], None]
 PLOTTERS: Dict[str, List[Plotter]] = {}
 DEFAULT_PLOTTERS: List[Plotter] = []
+
+# Registro de patrones de etiqueta por experimento (OCP): E1 se mantiene en la
+# interfaz --label-pattern; E2 registra aquí su propio patrón sin tocar E1/E5.
+LABEL_PATTERN_REGISTRY: Dict[str, str] = {}
+
+
+def register_label_pattern(experiment: str) -> Callable[[str], str]:
+    """Registra un patrón de nombres de carpeta para un experimento."""
+
+    def decorator(pattern: str) -> str:
+        LABEL_PATTERN_REGISTRY[experiment] = pattern
+        return pattern
+
+    return decorator
+
+
+E2_LABEL_PATTERN = register_label_pattern("e2")(
+    r"w(?P<W>\d+)_rob(?P<ROB>\d+)_n(?P<N>\d+)"
+)
 
 
 class ParserError(Exception):
@@ -202,9 +225,9 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--metadata-mode",
-        choices=("legacy", "e1"),
+        choices=("legacy", "e1", "e2"),
         default=os.environ.get("METADATA_MODE", "legacy"),
-        help="esquema de columnas de metadatos (default: legacy)",
+        help="esquema de columnas de metadatos (legacy|e1|e2; default: legacy)",
     )
     parser.add_argument(
         "--no-header", action="store_true", help="no escribe la cabecera CSV"
@@ -417,11 +440,105 @@ def derive_metadata(
             "cpu_type": groups.get("cpu", ""),
             "N": groups.get("N", match.group(1) if match else ""),
         }
+    if metadata_mode == "e2":
+        pattern = re.compile(LABEL_PATTERN_REGISTRY.get("e2", E2_LABEL_PATTERN))
+        found = pattern.match(label)
+        if not found:
+            log_warn(f"la etiqueta '{label}' no coincide con el patrón registrado de E2")
+        groups = found.groupdict() if found else {}
+        return {
+            "experiment": experiment,
+            "config": label,
+            "width": groups.get("W", ""),
+            "rob": groups.get("ROB", ""),
+            "N": groups.get("N", match.group(1) if match else ""),
+        }
     return {
         "experiment": experiment,
         "label": label,
         "n": match.group(1) if match else "",
     }
+
+
+def validate_e2_dataframe(dataframe: "pd.DataFrame", results_dir: Path) -> None:
+    """Verificaciones de cordura de E2: falla con 1 si los datos no son fiables.
+
+    Comprueba: columnas mínimas; ausencia de NaN/inf; IPC <= ancho; IPC*CPI ~ 1;
+    instrucciones confirmadas constantes por N (< 0.1 %) y coherentes con el O3
+    de E1 en results/e1/e1.csv (sólo lectura, cuando ese archivo existe).
+    """
+    if dataframe.empty:
+        log_warn("E2: DataFrame vacío; se omiten las verificaciones de cordura")
+        return
+    required = (
+        "config", "width", "rob", "N", "cycles", "instructions",
+        "ipc", "cpi", "branch_lookups", "branch_mispredicts",
+    )
+    missing = [name for name in required if name not in dataframe.columns]
+    if missing:
+        raise ParserError(EXIT_ERROR, f"E2: faltan columnas obligatorias: {', '.join(missing)}")
+
+    import numpy as np  # disponible con pandas; import diferido
+
+    numeric = [
+        column for column in dataframe.columns
+        if column not in {"experiment", "config", "width", "rob", "N"}
+    ]
+    values = dataframe[numeric].apply(pd.to_numeric, errors="coerce")
+    non_finite = [
+        column for column in numeric
+        if not bool(np.isfinite(values[column].to_numpy(dtype=float)).all())
+    ]
+    if non_finite:
+        raise ParserError(
+            EXIT_ERROR,
+            f"E2: hay valores nan/inf (o no numéricos) en: {', '.join(non_finite)}",
+        )
+
+    bad_ipc = []
+    bad_product = []
+    for row in dataframe.to_dict("records"):
+        ipc, width, cpi = float(row["ipc"]), int(row["width"]), float(row["cpi"])
+        label = str(row["config"])
+        if ipc > width + 1e-3:
+            bad_ipc.append(f"{label}: IPC={ipc:.4f} > ancho={width}")
+        if abs(ipc * cpi - 1.0) > 0.01:
+            bad_product.append(f"{label}: IPC*CPI={ipc * cpi:.5f} != 1")
+    if bad_ipc:
+        raise ParserError(EXIT_ERROR, "E2: IPC superior al ancho -> " + "; ".join(bad_ipc))
+    if bad_product:
+        raise ParserError(EXIT_ERROR, "E2: IPC*CPI no es ~1 -> " + "; ".join(bad_product))
+
+    for size, group in dataframe.groupby(dataframe["N"].astype(str), sort=True):
+        insts = group["instructions"].astype(float)
+        if len(insts) < 2:
+            continue
+        mean = float(insts.mean())
+        if mean <= 0:
+            raise ParserError(EXIT_ERROR, f"E2: N={size} con instrucciones confirmadas <= 0")
+        spread = (float(insts.max()) - float(insts.min())) / mean
+        if spread > 0.001:
+            raise ParserError(
+                EXIT_ERROR,
+                f"E2: instrucciones de la ROI no constantes para N={size} "
+                f"(variación {spread * 100:.3f}% > 0.1%)",
+            )
+        e1_csv = results_dir.parent / "e1" / "e1.csv"
+        if e1_csv.is_file():
+            e1 = pd.read_csv(e1_csv)
+            if {"cpu_type", "N", "instructions"}.issubset(e1.columns):
+                ref = e1[(e1["cpu_type"] == "o3") & (e1["N"].astype(str) == str(size))]
+                if not ref.empty:
+                    expected = float(ref.iloc[0]["instructions"])
+                    delta = abs(mean - expected) / expected
+                    if delta > 0.001:
+                        raise ParserError(
+                            EXIT_ERROR,
+                            f"E2: N={size} difiere del O3 de E1: ROI E2={mean:.0f}, "
+                            f"E1={expected:.0f} ({delta * 100:.3f}% > 0.1%)",
+                        )
+        else:
+            log_warn(f"E2: no se encontró {e1_csv}; se omite la comparación con E1")
 
 
 # ---------------------------------------------------------------------------
@@ -437,7 +554,12 @@ def build_dataframe(
     metadata_mode: str = "legacy",
 ) -> "pd.DataFrame":
     """Construye un DataFrame: una fila por corrida, metadatos + métricas."""
-    metadata = E1_METADATA_COLUMNS if metadata_mode == "e1" else METADATA_COLUMNS
+    if metadata_mode == "e1":
+        metadata = E1_METADATA_COLUMNS
+    elif metadata_mode == "e2":
+        metadata = E2_METADATA_COLUMNS
+    else:
+        metadata = METADATA_COLUMNS
     columns = list(metadata) + [column for column, _ in metrics]
     rows: List[Dict[str, Any]] = []
     for stats_file in stats_files:
@@ -658,6 +780,205 @@ def plot_miss_rates_by_cpu(dataframe: "pd.DataFrame", plot_dir: Path, plot_forma
     )
 
 
+# --- Graficadores específicos de E2 (registro por experimento, OCP) ----------
+
+
+def _e2_slices(dataframe: "pd.DataFrame") -> Tuple["pd.DataFrame", List[str], List[int], List[int]]:
+    """Devuelve el DataFrame con columnas numéricas auxiliares y los ejes del barrido."""
+    work = dataframe.copy()
+    work["_w"] = work["width"].astype(int)
+    work["_r"] = work["rob"].astype(int)
+    work["_n"] = work["N"].astype(str)
+    sizes = sorted(work["_n"].unique(), key=int)
+    widths = sorted(work["_w"].unique())
+    robs = sorted(work["_r"].unique())
+    return work, sizes, widths, robs
+
+
+def _e2_grouped_bars(
+    axes: Any,
+    labels: Sequence[str],
+    series: Dict[str, Sequence[float]],
+    ylabel: str,
+    title: str,
+    log_scale: bool = False,
+    number_format: str = "{:.0f}",
+) -> None:
+    """Barras agrupadas con valores legibles para los gráficos de E2."""
+    import numpy as np
+
+    positions = np.arange(len(labels))
+    width = 0.8 / max(1, len(series))
+    for index, (name, values) in enumerate(series.items()):
+        offsets = positions + (index - (len(series) - 1) / 2) * width
+        bars = axes.bar(offsets, values, width, label=name)
+        for bar, value in zip(bars, values):
+            axes.text(
+                bar.get_x() + bar.get_width() / 2,
+                bar.get_height(),
+                number_format.format(value),
+                ha="center", va="bottom", fontsize=6.5, rotation=45,
+            )
+    axes.set_xticks(positions)
+    axes.set_xticklabels(labels, rotation=60, ha="right", fontsize=7)
+    axes.set_xlabel("Configuración (ancho/ROB)")
+    axes.set_ylabel(ylabel)
+    axes.set_title(title)
+    axes.legend(loc="best", fontsize=8)
+    axes.grid(axis="y", alpha=0.3)
+    if log_scale:
+        axes.set_yscale("symlog", linthresh=1)
+
+
+@register_plotter("e2")
+def plot_e2_ipc_vs_width(
+    dataframe: "pd.DataFrame", plot_dir: Path, plot_format: str
+) -> None:
+    """IPC vs. ancho: una línea por ROB y un panel por N."""
+    if any(name not in dataframe.columns for name in ("N", "width", "rob", "ipc")) or dataframe.empty:
+        log_warn("plot_e2_ipc_vs_width: faltan columnas o filas; se omite")
+        return
+    plt = _matplotlib()
+    work, sizes, _, robs = _e2_slices(dataframe)
+    fig, axes = plt.subplots(len(sizes), 1, figsize=(9.5, 4.4 * len(sizes)), squeeze=False)
+    for ax, size in zip(axes[:, 0], sizes):
+        subset = work[work["_n"] == size]
+        for rob in robs:
+            series = subset[subset["_r"] == rob].sort_values("_w")
+            ax.plot(series["_w"], series["ipc"], marker="o", label=f"ROB={rob}")
+            for row in series.to_dict("records"):
+                ax.text(row["_w"], row["ipc"], f" {float(row['ipc']):.2f}", fontsize=8)
+        ax.set_xticks(work["_w"].unique())
+        ax.set_xlabel("Ancho de emisión/rename/issue/commit (instrucciones por ciclo)")
+        ax.set_ylabel("IPC (instrucciones / ciclo)")
+        ax.set_title(f"IPC vs. ancho — N={size} (ROI)")
+        ax.grid(alpha=0.3)
+        ax.legend(title="ROB entries", loc="best")
+    fig.tight_layout()
+    fig.savefig(plot_dir / f"ipc_vs_width.{plot_format}", dpi=150)
+    plt.close(fig)
+
+
+@register_plotter("e2")
+def plot_e2_ipc_heatmap(
+    dataframe: "pd.DataFrame", plot_dir: Path, plot_format: str
+) -> None:
+    """Mapa de calor ancho × ROB del IPC, un panel por N."""
+    if any(name not in dataframe.columns for name in ("N", "width", "rob", "ipc")) or dataframe.empty:
+        log_warn("plot_e2_ipc_heatmap: faltan columnas o filas; se omite")
+        return
+    import numpy as np
+
+    plt = _matplotlib()
+    work, sizes, widths, robs = _e2_slices(dataframe)
+    fig, axes = plt.subplots(1, len(sizes), figsize=(5.4 * len(sizes), 4.8), squeeze=False)
+    for ax, size in zip(axes[0], sizes):
+        matrix = np.full((len(robs), len(widths)), np.nan)
+        subset = work[work["_n"] == size]
+        for row in subset.to_dict("records"):
+            matrix[robs.index(int(row["rob"])), widths.index(int(row["width"]))] = float(row["ipc"])
+        image = ax.imshow(matrix, origin="lower", aspect="auto", cmap="viridis")
+        ax.set_xticks(range(len(widths)))
+        ax.set_xticklabels([str(width) for width in widths])
+        ax.set_yticks(range(len(robs)))
+        ax.set_yticklabels([str(rob) for rob in robs])
+        for row_index in range(len(robs)):
+            for col_index in range(len(widths)):
+                value = matrix[row_index, col_index]
+                if np.isfinite(value):
+                    ax.text(col_index, row_index, f"{value:.2f}", ha="center", va="center",
+                            color="white", fontsize=10)
+        ax.set_xlabel("Ancho (instrucciones por ciclo)")
+        ax.set_ylabel("ROB entries")
+        ax.set_title(f"IPC ancho × ROB — N={size}")
+        fig.colorbar(image, ax=ax, label="IPC (inst/ciclo)")
+    fig.tight_layout()
+    fig.savefig(plot_dir / f"ipc_heatmap.{plot_format}", dpi=150)
+    plt.close(fig)
+
+
+@register_plotter("e2")
+def plot_e2_resource_stalls(
+    dataframe: "pd.DataFrame", plot_dir: Path, plot_format: str
+) -> None:
+    """Eventos de recurso lleno y ciclos de bloqueo (proxies de ocupación)."""
+    needed = (
+        "N", "width", "rob", "rob_full_events", "iq_full_events",
+        "lq_full_events", "rename_block_cycles_proxy_pct",
+        "decode_blocked_proxy_pct", "icache_stall_proxy_pct",
+    )
+    if any(name not in dataframe.columns for name in needed) or dataframe.empty:
+        log_warn("plot_e2_resource_stalls: faltan columnas o filas; se omite")
+        return
+    plt = _matplotlib()
+    work, sizes, _, _ = _e2_slices(dataframe)
+    fig, axes = plt.subplots(len(sizes), 3, figsize=(19, 5.2 * len(sizes)), squeeze=False)
+    for row_index, size in enumerate(sizes):
+        subset = work[work["_n"] == size].sort_values(["_w", "_r"])
+        labels = [f"w{int(r['_w'])}/r{int(r['_r'])}" for r in subset.to_dict("records")]
+        _e2_grouped_bars(
+            axes[row_index, 0], labels,
+            {
+                "ROB lleno": subset["rob_full_events"].astype(float).tolist(),
+                "IQ lleno": subset["iq_full_events"].astype(float).tolist(),
+                "LQ lleno": subset["lq_full_events"].astype(float).tolist(),
+            },
+            "Eventos (escala symlog)", f"Bloqueos por recurso lleno — N={size}",
+            log_scale=True,
+        )
+        _e2_grouped_bars(
+            axes[row_index, 1], labels,
+            {"Rename bloqueado": subset["rename_block_cycles_proxy_pct"].astype(float).tolist()},
+            "Ciclos bloqueados / ciclos ROI (%)",
+            f"Proxy de presión en rename — N={size}",
+            number_format="{:.2f}",
+        )
+        _e2_grouped_bars(
+            axes[row_index, 2], labels,
+            {
+                "Decode bloqueado": subset["decode_blocked_proxy_pct"].astype(float).tolist(),
+                "I-cache wait": subset["icache_stall_proxy_pct"].astype(float).tolist(),
+            },
+            "Ciclos / ciclos ROI (%)",
+            f"Otros cuellos: decode e I-cache — N={size}",
+            number_format="{:.1f}",
+        )
+    fig.tight_layout()
+    fig.savefig(plot_dir / f"resource_stalls.{plot_format}", dpi=150)
+    plt.close(fig)
+
+
+@register_plotter("e2")
+def plot_e2_branch_mispredicts(
+    dataframe: "pd.DataFrame", plot_dir: Path, plot_format: str
+) -> None:
+    """Fallos de predicción de saltos por configuración y N."""
+    needed = ("N", "width", "rob", "branch_mispredicts", "branch_mispredict_rate")
+    if any(name not in dataframe.columns for name in needed) or dataframe.empty:
+        log_warn("plot_e2_branch_mispredicts: faltan columnas o filas; se omite")
+        return
+    plt = _matplotlib()
+    work, sizes, _, _ = _e2_slices(dataframe)
+    fig, axes = plt.subplots(len(sizes), 1, figsize=(11, 4.4 * len(sizes)), squeeze=False)
+    for ax, size in zip(axes[:, 0], sizes):
+        subset = work[work["_n"] == size].sort_values(["_w", "_r"])
+        labels = [f"w{int(r['_w'])}\nrob{int(r['_r'])}" for r in subset.to_dict("records")]
+        values = subset["branch_mispredicts"].astype(float).tolist()
+        bars = ax.bar(labels, values, label="Fallos confirmados")
+        for bar, row in zip(bars, subset.to_dict("records")):
+            ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height(),
+                    f"{int(row['branch_mispredicts'])}\n({float(row['branch_mispredict_rate']) * 100:.2f}%)",
+                    ha="center", va="bottom", fontsize=7)
+        ax.set_xlabel("Configuración (ancho / ROB entries)")
+        ax.set_ylabel("Fallos de predicción (cuenta)")
+        ax.set_title(f"Fallos de predicción de saltos — N={size} (ROI)")
+        ax.grid(axis="y", alpha=0.3)
+        ax.legend(loc="best")
+    fig.tight_layout()
+    fig.savefig(plot_dir / f"branch_mispredicts.{plot_format}", dpi=150)
+    plt.close(fig)
+
+
 def plot_results(
     dataframe: "pd.DataFrame", plot_dir: Path, plot_format: str, experiment: str
 ) -> None:
@@ -703,6 +1024,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             compile_label_pattern(args.label_pattern),
             args.metadata_mode,
         )
+        if args.metadata_mode == "e2":
+            validate_e2_dataframe(dataframe, root)
         write_csv(dataframe, args.no_header)
 
         if args.plot:
