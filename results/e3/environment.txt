@@ -1,0 +1,19 @@
+# Entorno de ejecución de E3 (generado automáticamente)
+fecha=2026-11-23T20:30:44-06:00
+host=pvonline
+gem5_version=v26.0.0.0-2-ge97d8fbfbe e97d8fbfbe4ff549b2c90183956f719ada856756
+gem5_mode=docker
+gem5_image=mmora05/gem5-env:latest
+gem5_bin=/opt/gem5/build/ARM/gem5.opt
+se_py=/opt/gem5/configs/deprecated/example/se.py
+binario_escalar=/home/pvonline/proyecto-gem5/bin/gemm_scalar (-O2 -fno-tree-vectorize)
+binario_sve=/home/pvonline/proyecto-gem5/bin/gemm_sve (-O3 -march=armv8-a+sve, intrínsecos ACLE, VLA)
+barrido_vl_bits=128 256 512 1024
+barrido_sizes=64 128
+parametro_vl=system.cpu[0].isa[0].sve_vl_se (= VL/128)
+nucleo=O3CPU ancho=2 (fetchWidth decodeWidth renameWidth dispatchWidth issueWidth wbWidth commitWidth) rob=192 timebuffer=16
+fijos_igual_que_e1=num-cpus=1 caches l2cache l1i=32KiB l1d=64KiB l2=2MiB cpu-clock=1GHz sys-clock=1GHz mem-size=2GiB
+timeout_por_corrida=900s (E3_TIMEOUT)
+roi_block_index=0
+python=3.14.4
+librerias=pandas=2.3.3 matplotlib=3.10.7+dfsg1

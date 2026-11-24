@@ -63,6 +63,13 @@ METADATA_COLUMNS: Tuple[str, ...] = ("experiment", "label", "n", "roi_block")
 E1_METADATA_COLUMNS: Tuple[str, ...] = ("experiment", "config", "cpu_type", "N")
 # Esquema de E2: una fila por combinación ancho × ROB × N.
 E2_METADATA_COLUMNS: Tuple[str, ...] = ("experiment", "config", "width", "rob", "N")
+# Esquema de E3: una fila por variante (scalar|sve) × VL × N. ``lanes`` = floats
+# de 32 bits por registro SVE (VL/32); vacío en la variante escalar.
+E3_METADATA_COLUMNS: Tuple[str, ...] = ("experiment", "config", "variant", "vl_bits", "lanes", "N")
+# Columnas que E3 calcula ENTRE filas (contra el escalar del mismo N).
+E3_DERIVED_COLUMNS: Tuple[str, ...] = (
+    "speedup_cycles", "inst_reduction", "vector_efficiency",
+)
 SCRIPT_DIR = Path(__file__).resolve().parent
 DEFAULT_METRICS = SCRIPT_DIR / "metrics" / "common.metrics"
 
@@ -97,6 +104,9 @@ def register_label_pattern(experiment: str) -> Callable[[str], str]:
 
 E2_LABEL_PATTERN = register_label_pattern("e2")(
     r"w(?P<W>\d+)_rob(?P<ROB>\d+)_n(?P<N>\d+)"
+)
+E3_LABEL_PATTERN = register_label_pattern("e3")(
+    r"(?P<variant>scalar|sve)(?:_vl(?P<VL>\d+))?_n(?P<N>\d+)"
 )
 
 
@@ -225,9 +235,9 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--metadata-mode",
-        choices=("legacy", "e1", "e2"),
+        choices=("legacy", "e1", "e2", "e3"),
         default=os.environ.get("METADATA_MODE", "legacy"),
-        help="esquema de columnas de metadatos (legacy|e1|e2; default: legacy)",
+        help="esquema de columnas de metadatos (legacy|e1|e2|e3; default: legacy)",
     )
     parser.add_argument(
         "--no-header", action="store_true", help="no escribe la cabecera CSV"
@@ -453,6 +463,23 @@ def derive_metadata(
             "rob": groups.get("ROB", ""),
             "N": groups.get("N", match.group(1) if match else ""),
         }
+    if metadata_mode == "e3":
+        pattern = re.compile(
+            "^" + LABEL_PATTERN_REGISTRY.get("e3", E3_LABEL_PATTERN) + "$"
+        )
+        found = pattern.match(label)
+        if not found:
+            log_warn(f"la etiqueta '{label}' no coincide con el patrón registrado de E3")
+        groups = found.groupdict() if found else {}
+        vl = groups.get("VL") or ""
+        return {
+            "experiment": experiment,
+            "config": label,
+            "variant": groups.get("variant", ""),
+            "vl_bits": vl,
+            "lanes": str(int(vl) // 32) if vl else "",
+            "N": groups.get("N", match.group(1) if match else ""),
+        }
     return {
         "experiment": experiment,
         "label": label,
@@ -541,6 +568,128 @@ def validate_e2_dataframe(dataframe: "pd.DataFrame", results_dir: Path) -> None:
             log_warn(f"E2: no se encontró {e1_csv}; se omite la comparación con E1")
 
 
+def add_e3_derived(dataframe: "pd.DataFrame") -> "pd.DataFrame":
+    """Agrega speedup e índices respecto a la corrida escalar del mismo N.
+
+    speedup_cycles    = ciclos(escalar, N) / ciclos(config)   (mismo reloj -> = tiempo)
+    inst_reduction    = instrucciones(escalar, N) / instrucciones(config)
+    vector_efficiency = speedup_cycles / lanes  (1.0 = ganancia ideal por carril)
+    """
+    work = dataframe.copy()
+    for column in E3_DERIVED_COLUMNS:
+        work[column] = ""
+    if work.empty:
+        return work
+    cycles = pd.to_numeric(work["cycles"], errors="coerce")
+    insts = pd.to_numeric(work["instructions"], errors="coerce")
+    lanes = pd.to_numeric(work["lanes"], errors="coerce")
+    for size in sorted(work["N"].astype(str).unique(), key=lambda v: int(v) if v.isdigit() else 0):
+        in_size = work["N"].astype(str) == size
+        base = work[in_size & (work["variant"] == "scalar")]
+        if base.empty:
+            log_warn(f"E3: falta la corrida escalar para N={size}; no se calcula speedup")
+            continue
+        base_cycles = float(cycles[base.index[0]])
+        base_insts = float(insts[base.index[0]])
+        for idx in work.index[in_size]:
+            if cycles[idx] > 0:
+                work.at[idx, "speedup_cycles"] = f"{base_cycles / float(cycles[idx]):.6f}"
+            if insts[idx] > 0:
+                work.at[idx, "inst_reduction"] = f"{base_insts / float(insts[idx]):.6f}"
+            if lanes[idx] > 0 and cycles[idx] > 0:
+                work.at[idx, "vector_efficiency"] = (
+                    f"{base_cycles / float(cycles[idx]) / float(lanes[idx]):.6f}"
+                )
+    return work
+
+
+def validate_e3_dataframe(dataframe: "pd.DataFrame", results_dir: Path) -> None:
+    """Verificaciones de cordura de E3: falla con 1 si los datos no son fiables.
+
+    Errores: columnas mínimas ausentes; ciclos/instrucciones no finitos o <= 0;
+    IPC*CPI lejos de 1; VL fuera de 128..2048 o no múltiplo de 128; instrucciones
+    del escalar distintas (> 0.1 %) a las de E2 (mismo binario gemm_scalar).
+    Avisos: instrucciones que no bajan al subir VL; ciclos del escalar distintos
+    a E2 w2_rob192 (sólo coinciden si E3 usa el mismo núcleo que esa corrida).
+    """
+    if dataframe.empty:
+        log_warn("E3: DataFrame vacío; se omiten las verificaciones de cordura")
+        return
+    required = ("config", "variant", "vl_bits", "N", "cycles", "instructions", "ipc", "cpi")
+    missing = [name for name in required if name not in dataframe.columns]
+    if missing:
+        raise ParserError(EXIT_ERROR, f"E3: faltan columnas obligatorias: {', '.join(missing)}")
+
+    import numpy as np  # disponible con pandas; import diferido
+
+    for column in ("cycles", "instructions", "ipc", "cpi"):
+        values = pd.to_numeric(dataframe[column], errors="coerce").to_numpy(dtype=float)
+        if not bool(np.isfinite(values).all()) or bool((values <= 0).any()):
+            raise ParserError(EXIT_ERROR, f"E3: '{column}' tiene valores vacíos, nan/inf o <= 0")
+
+    problems: List[str] = []
+    for row in dataframe.to_dict("records"):
+        label = str(row["config"])
+        if row["variant"] not in ("scalar", "sve"):
+            problems.append(f"{label}: variante desconocida '{row['variant']}'")
+        if row["variant"] == "sve":
+            vl = int(row["vl_bits"]) if str(row["vl_bits"]).isdigit() else 0
+            if vl < 128 or vl > 2048 or vl % 128:
+                problems.append(f"{label}: VL={row['vl_bits']} no es múltiplo de 128 en 128..2048")
+        product = float(row["ipc"]) * float(row["cpi"])
+        if abs(product - 1.0) > 0.01:
+            problems.append(f"{label}: IPC*CPI={product:.5f} != 1")
+    if problems:
+        raise ParserError(EXIT_ERROR, "E3: " + "; ".join(problems))
+
+    sve = dataframe[dataframe["variant"] == "sve"].copy()
+    if not sve.empty:
+        sve["_vl"] = sve["vl_bits"].astype(int)
+        for size, group in sve.groupby(sve["N"].astype(str)):
+            # Sólo VL cuyos carriles (VL/32) aún caben en una fila de N floats:
+            # si VL/32 >= N la fila ya se hace en 1 vuelta y subir la VL no
+            # puede reducir instrucciones (límite esperado, no un error).
+            group = group[group["_vl"] // 32 < int(size)]
+            ordered = group.sort_values("_vl")["instructions"].astype(float).tolist()
+            if any(later >= earlier for earlier, later in zip(ordered, ordered[1:])):
+                log_warn(
+                    f"E3: N={size}: las instrucciones no bajan al subir VL "
+                    f"({[int(v) for v in ordered]}); ¿se aplicó sve_vl_se?"
+                )
+
+    e2_csv = results_dir.parent / "e2" / "e2.csv"
+    if not e2_csv.is_file():
+        log_warn(f"E3: no se encontró {e2_csv}; se omite la comparación con E2")
+        return
+    e2 = pd.read_csv(e2_csv)
+    if not {"width", "rob", "N", "instructions", "cycles"}.issubset(e2.columns):
+        return
+    scalar = dataframe[dataframe["variant"] == "scalar"]
+    for row in scalar.to_dict("records"):
+        ref = e2[e2["N"].astype(str) == str(row["N"])]
+        if ref.empty:
+            continue
+        expected = float(ref.iloc[0]["instructions"])
+        got = float(row["instructions"])
+        if abs(got - expected) / expected > 0.001:
+            raise ParserError(
+                EXIT_ERROR,
+                f"E3: {row['config']}: instrucciones del escalar ({got:.0f}) difieren de "
+                f"E2 ({expected:.0f}) en más de 0.1 %: ¿se recompiló gemm_scalar?",
+            )
+        same_core = ref[(ref["width"].astype(int) == 2) & (ref["rob"].astype(int) == 192)]
+        if not same_core.empty:
+            e2_cycles = float(same_core.iloc[0]["cycles"])
+            delta = abs(float(row["cycles"]) - e2_cycles) / e2_cycles
+            if delta > 0.001:
+                log_warn(
+                    f"E3: {row['config']}: ciclos={float(row['cycles']):.0f} vs E2 w2_rob192="
+                    f"{e2_cycles:.0f} ({delta * 100:.2f} %); normal sólo si E3_WIDTH != 2"
+                )
+            else:
+                log_info(f"E3: {row['config']} reproduce E2 w2_rob192 (Δciclos {delta * 100:.3f} %)")
+
+
 # ---------------------------------------------------------------------------
 # Construcción de datos
 # ---------------------------------------------------------------------------
@@ -558,6 +707,8 @@ def build_dataframe(
         metadata = E1_METADATA_COLUMNS
     elif metadata_mode == "e2":
         metadata = E2_METADATA_COLUMNS
+    elif metadata_mode == "e3":
+        metadata = E3_METADATA_COLUMNS
     else:
         metadata = METADATA_COLUMNS
     columns = list(metadata) + [column for column, _ in metrics]
@@ -979,6 +1130,157 @@ def plot_e2_branch_mispredicts(
     plt.close(fig)
 
 
+# --- Graficadores específicos de E3 (registro por experimento, OCP) ----------
+
+# Paleta categórica de referencia (orden fijo, validada para daltonismo).
+E3_SERIES_COLORS: Tuple[str, ...] = ("#2a78d6", "#eb6834", "#1baf7a", "#eda100")
+E3_IDEAL_COLOR = "#8a8984"
+
+
+def _e3_numeric(dataframe: "pd.DataFrame") -> Tuple["pd.DataFrame", List[str]]:
+    """Copia con columnas numéricas auxiliares y la lista ordenada de N."""
+    work = dataframe.copy()
+    work["_n"] = work["N"].astype(str)
+    work["_vl"] = pd.to_numeric(work["vl_bits"], errors="coerce")
+    for column in ("cycles", "instructions", "speedup_cycles", "inst_reduction", "ipc"):
+        if column in work.columns:
+            work[column] = pd.to_numeric(work[column], errors="coerce")
+    sizes = sorted(work["_n"].unique(), key=int)
+    return work, sizes
+
+
+def _e3_order(work: "pd.DataFrame") -> "pd.DataFrame":
+    """Escalar primero y luego SVE por VL creciente."""
+    return work.assign(_key=work["_vl"].fillna(0)).sort_values("_key")
+
+
+@register_plotter("e3")
+def plot_e3_speedup_vs_vl(dataframe: "pd.DataFrame", plot_dir: Path, plot_format: str) -> None:
+    """Speedup en ciclos y reducción de instrucciones vs. VL, con la ideal (VL/32)."""
+    needed = ("N", "variant", "vl_bits", "speedup_cycles", "inst_reduction")
+    if any(name not in dataframe.columns for name in needed) or dataframe.empty:
+        log_warn("plot_e3_speedup_vs_vl: faltan columnas o filas; se omite")
+        return
+    plt = _matplotlib()
+    work, sizes = _e3_numeric(dataframe)
+    sve = work[(work["variant"] == "sve") & work["speedup_cycles"].notna()]
+    if sve.empty:
+        log_warn("plot_e3_speedup_vs_vl: no hay corridas SVE con speedup; se omite")
+        return
+    vls = sorted(int(v) for v in sve["_vl"].dropna().unique())
+    fig, ax = plt.subplots(figsize=(8.5, 5.2))
+    ax.plot(vls, [vl / 32 for vl in vls], linestyle=":", linewidth=2, color=E3_IDEAL_COLOR,
+            label="Ideal: carriles = VL/32")
+    for index, size in enumerate(sizes):
+        color = E3_SERIES_COLORS[index % len(E3_SERIES_COLORS)]
+        series = sve[sve["_n"] == size].sort_values("_vl")
+        if series.empty:
+            continue
+        ax.plot(series["_vl"], series["speedup_cycles"], marker="o", markersize=7,
+                linewidth=2, color=color, label=f"Speedup en ciclos, N={size}")
+        ax.plot(series["_vl"], series["inst_reduction"], marker="s", markersize=6,
+                linewidth=2, linestyle="--", color=color,
+                label=f"Reducción de instrucciones, N={size}")
+        last = series.iloc[-1]
+        ax.annotate(f"{last['speedup_cycles']:.2f}×", (last["_vl"], last["speedup_cycles"]),
+                    textcoords="offset points", xytext=(6, -4), fontsize=9)
+    ax.set_xscale("log", base=2)
+    ax.set_yscale("log", base=2)
+    ax.set_xticks(vls)
+    ax.set_xticklabels([str(v) for v in vls])
+    ax.set_xlabel("Longitud vectorial SVE (bits)")
+    ax.set_ylabel("Ganancia respecto al escalar (×, escala log₂)")
+    ax.set_title("E3: ganancia de SVE frente al escalar vs. VL (ROI, O3)")
+    top = max([vls[-1] / 32] + sve["inst_reduction"].dropna().tolist())
+    ax.set_yticks([2 ** k for k in range(0, 12) if 2 ** k <= top * 1.5])
+    ax.yaxis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}"))
+    ax.yaxis.set_minor_formatter(plt.NullFormatter())
+    ax.grid(alpha=0.25, which="both")
+    ax.legend(loc="upper left", fontsize=8)
+    fig.tight_layout()
+    fig.savefig(plot_dir / f"speedup_vs_vl.{plot_format}", dpi=150)
+    plt.close(fig)
+
+
+@register_plotter("e3")
+def plot_e3_cycles_by_config(dataframe: "pd.DataFrame", plot_dir: Path, plot_format: str) -> None:
+    """Ciclos de la ROI por configuración, un panel por N (escala log)."""
+    if any(name not in dataframe.columns for name in ("N", "config", "cycles")) or dataframe.empty:
+        log_warn("plot_e3_cycles_by_config: faltan columnas o filas; se omite")
+        return
+    plt = _matplotlib()
+    work, sizes = _e3_numeric(dataframe)
+    fig, axes = plt.subplots(1, len(sizes), figsize=(5.2 * len(sizes), 4.6), squeeze=False)
+    for ax, size in zip(axes[0], sizes):
+        subset = _e3_order(work[work["_n"] == size])
+        labels = ["escalar" if v == "scalar" else f"VL {int(vl)}"
+                  for v, vl in zip(subset["variant"], subset["_vl"].fillna(0))]
+        colors = [E3_IDEAL_COLOR if v == "scalar" else E3_SERIES_COLORS[0] for v in subset["variant"]]
+        bars = ax.bar(labels, subset["cycles"], color=colors, width=0.7, edgecolor="white", linewidth=2)
+        for bar, value in zip(bars, subset["cycles"]):
+            ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height(), f"{value / 1e6:.2f} M",
+                    ha="center", va="bottom", fontsize=8)
+        ax.set_yscale("log")
+        ax.set_ylabel("Ciclos de la ROI (escala log)")
+        ax.set_title(f"N={size}")
+        ax.grid(axis="y", alpha=0.25)
+        ax.tick_params(axis="x", rotation=30)
+    fig.suptitle("E3: ciclos del GEMM, escalar vs. SVE")
+    fig.tight_layout()
+    fig.savefig(plot_dir / f"cycles_by_config.{plot_format}", dpi=150)
+    plt.close(fig)
+
+
+@register_plotter("e3")
+def plot_e3_instruction_mix(dataframe: "pd.DataFrame", plot_dir: Path, plot_format: str) -> None:
+    """Instrucciones confirmadas por clase (FP escalar, FMA SIMD, memoria, resto)."""
+    groups = {
+        "FP escalar (fmul+fadd)": ("float_add", "float_mult"),
+        "FMA vectorial (fmad)": ("simd_float_fma",),
+        "Cargas/almacenamientos": (
+            "mem_read", "mem_write", "float_mem_read", "float_mem_write",
+            "simd_load", "simd_mask_load", "simd_store", "simd_mask_store",
+        ),
+    }
+    needed = {"N", "config", "instructions"} | {c for cols in groups.values() for c in cols}
+    if any(name not in dataframe.columns for name in needed) or dataframe.empty:
+        log_warn("plot_e3_instruction_mix: faltan columnas o filas; se omite")
+        return
+    plt = _matplotlib()
+    work, sizes = _e3_numeric(dataframe)
+    for cols in groups.values():
+        for column in cols:
+            work[column] = pd.to_numeric(work[column], errors="coerce").fillna(0)
+    fig, axes = plt.subplots(1, len(sizes), figsize=(5.2 * len(sizes), 4.8), squeeze=False)
+    for ax, size in zip(axes[0], sizes):
+        subset = _e3_order(work[work["_n"] == size])
+        labels = ["escalar" if v == "scalar" else f"VL {int(vl)}"
+                  for v, vl in zip(subset["variant"], subset["_vl"].fillna(0))]
+        bottom = [0.0] * len(subset)
+        accounted = [0.0] * len(subset)
+        stacks = []
+        for name, cols in groups.items():
+            values = subset[list(cols)].sum(axis=1).tolist()
+            stacks.append((name, values))
+            accounted = [a + v for a, v in zip(accounted, values)]
+        stacks.append(("Resto (enteras, control)",
+                       [max(0.0, t - a) for t, a in zip(subset["instructions"], accounted)]))
+        for index, (name, values) in enumerate(stacks):
+            ax.bar(labels, [v / 1e6 for v in values], bottom=[b / 1e6 for b in bottom],
+                   color=E3_SERIES_COLORS[index], label=name, width=0.7,
+                   edgecolor="white", linewidth=2)
+            bottom = [b + v for b, v in zip(bottom, values)]
+        ax.set_ylabel("Instrucciones confirmadas (millones)")
+        ax.set_title(f"N={size}")
+        ax.grid(axis="y", alpha=0.25)
+        ax.tick_params(axis="x", rotation=30)
+    axes[0][-1].legend(loc="upper right", fontsize=8)
+    fig.suptitle("E3: mezcla de instrucciones de la ROI")
+    fig.tight_layout()
+    fig.savefig(plot_dir / f"instruction_mix.{plot_format}", dpi=150)
+    plt.close(fig)
+
+
 def plot_results(
     dataframe: "pd.DataFrame", plot_dir: Path, plot_format: str, experiment: str
 ) -> None:
@@ -1026,6 +1328,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         )
         if args.metadata_mode == "e2":
             validate_e2_dataframe(dataframe, root)
+        if args.metadata_mode == "e3":
+            dataframe = add_e3_derived(dataframe)
+            validate_e3_dataframe(dataframe, root)
         write_csv(dataframe, args.no_header)
 
         if args.plot:
