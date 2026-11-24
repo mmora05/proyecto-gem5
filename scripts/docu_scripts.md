@@ -37,8 +37,8 @@ chmod +x scripts/*.sh scripts/parse_stats.py
 python3 scripts/parse_stats.py results/e1 > results/e1/e1.csv
 ```
 
-> **Nota:** E1 (6 corridas), E2 (24 corridas) y E5 ya simulan de verdad;
-> E3, E4 y E6 siguen siendo esqueletos y sus hooks avisan con un WARN.
+> **Nota:** E1 (6 corridas), E2 (24 corridas), E3 (10 corridas) y E5 ya simulan
+> de verdad; E4 y E6 siguen siendo esqueletos y sus hooks avisan con un WARN.
 > Si faltan `pandas` o `matplotlib`,
 > el parser falla con mensaje claro y código 4; la instalación recomendada en
 > Ubuntu 24.04 es `sudo apt install python3-pandas python3-matplotlib` (ver
@@ -49,8 +49,8 @@ python3 scripts/parse_stats.py results/e1 > results/e1/e1.csv
 # Automatización de experimentos (Paso 05)
 
 Flujo ejecutable de extremo a extremo para los seis experimentos GEMM en gem5.
-**E1 y E2 ya simulan de verdad** (ver secciones propias); E5 también tiene su
-generador de CSV. En E3, E4 y E6 los hooks todavía avisan con un WARN y el
+**E1, E2 y E3 ya simulan de verdad** (ver secciones propias); E5 también tiene su
+generador de CSV. En E4 y E6 los hooks todavía avisan con un WARN y el
 pipeline sigue.
 
 ## Árbol
@@ -73,6 +73,7 @@ scripts/
 │  ├─ common.metrics             # "columna_csv=stat.de.gem5" (ejemplos comentados)
 │  ├─ e1.metrics                 # métricas reales de E1 (alias |, @zero, @expresión)
 │  ├─ e2.metrics                 # métricas reales de E2 (alias |, @cuenta, @expresión)
+│  ├─ e3.metrics                 # métricas de E3 (ciclos, instrucciones, mezcla por clase)
 │  └─ e5.metrics                 # métricas reales de E5 (alias |, @zero, @expresión)
 └─ guia_e2.md                    # guía reproducible de E2 (instalación, ejecución, verificación)
 ```
@@ -218,6 +219,64 @@ de presión, no ocupación directa.
 Tiempos medidos en esta sesión con `-j 4` en 16 núcleos / 31 GiB RAM:
 11–22 s por corrida con N=64, 66–147 s con N=128; barrido completo 680 s
 (11 min 20 s). El disco disponible era de 4.8 GiB; cada corrida genera ~0.7 MiB.
+
+## Experimento E3 (implementado)
+
+Compara el GEMM escalar (`bin/gemm_scalar`, `-O2 -fno-tree-vectorize`) contra la
+versión SVE (`bin/gemm_sve`, intrínsecos ACLE, `-O3 -march=armv8-a+sve`) en el
+**mismo núcleo O3** (ancho 2, ROB 192, timebuffer 16 como E2), variando sólo la
+longitud vectorial. Barrido por defecto: `scalar` + `sve` × VL {128, 256, 512,
+1024} × N {64, 128} = 10 corridas.
+
+```bash
+# Humo: N=16, 5 corridas cortas (confirma que gem5 aplica la VL)
+scripts/run_e3.sh --sizes 16
+
+# Barrido completo (10 corridas, CSV y gráficos)
+scripts/run_e3.sh -j 4
+
+# Una sola configuración / reparsear sin simular
+scripts/run_e3.sh --only sve_vl1024_n128
+scripts/run_e3.sh --skip-run
+
+# Incluir VL no potencia de 2 (la arquitectura SVE la permite; gem5 se verifica)
+E3_VLS="128 256 512 768 1024" scripts/run_e3.sh
+```
+
+**Parámetro de VL.** `system.cpu[0].isa[0].sve_vl_se` en múltiplos de 128 bits
+(1 = 128 … 8 = 1024). El nombre se confirmó en `results/e2/*/config.json`
+(valor por defecto 1) y `FEAT_SVE` aparece en `isa.release_se` de gem5 v26.
+
+**Verificaciones automáticas.**
+
+* `exp_validate`: sondeo `--initialize-only` con `sve_vl_se=2`; falla si el
+  parámetro no existe o no se aplica.
+* `exp_run_one`, por corrida: `resultado=CORRECTO`; dos bloques de stats; anchos,
+  ROB y `sve_vl_se` aplicados según `config.json`; y la VL **que el programa leyó**
+  (`gemm_sve` imprime `longitud vectorial SVE = <VL> bits` con `svcntb()`).
+* `parse_stats.py --metadata-mode e3`: IPC·CPI ≈ 1, VL válida, instrucciones del
+  escalar idénticas a E2 (mismo binario, error si difiere > 0.1 %), aviso si las
+  instrucciones no bajan al subir la VL y aviso si el escalar no reproduce los
+  ciclos de E2 `w2_rob192` (sólo aplica con `E3_WIDTH=2`).
+
+**Vectorización confirmada por desensamblado** (`aarch64-linux-gnu-objdump -d
+bin/gemm_sve`): el bucle interno es `whilelo / ld1w / ld1w / fmad / st1w / add /
+cmp / b.hi`, 8 instrucciones por cada VL/32 floats; el escalar equivalente es
+`ldr / ldr / fmul / fadd / str / add / cmp / b.ne`, 8 instrucciones por float.
+`-fopt-info-vec` no reporta nada en `gemm_sve.c` porque la vectorización es
+manual (ACLE), no automática.
+
+**Columnas del CSV** (`results/e3/e3.csv`): `experiment, config, variant,
+vl_bits, lanes, N` + métricas de `metrics/e3.metrics` (ciclos, instrucciones,
+IPC/CPI, mezcla por clase de instrucción, accesos y fallos L1D/L2) + derivadas
+contra el escalar del mismo N: `speedup_cycles`, `inst_reduction` y
+`vector_efficiency = speedup_cycles / lanes`.
+
+**Gráficos** (`results/e3/plots/`): `speedup_vs_vl` (speedup en ciclos y
+reducción de instrucciones contra la ideal VL/32, ejes log₂), `cycles_by_config`
+e `instruction_mix`.
+
+Variables: `E3_VLS`, `E3_WIDTH` (2), `E3_ROB` (192), `E3_TIMEOUT` (900 s).
 
 ## Requisitos e instalación de dependencias
 
