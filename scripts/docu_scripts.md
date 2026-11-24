@@ -37,8 +37,8 @@ chmod +x scripts/*.sh scripts/parse_stats.py
 python3 scripts/parse_stats.py results/e1 > results/e1/e1.csv
 ```
 
-> **Nota:** E1 (6 corridas), E2 (24 corridas), E3 (10 corridas) y E5 ya simulan
-> de verdad; E4 y E6 siguen siendo esqueletos y sus hooks avisan con un WARN.
+> **Nota:** E1 (6 corridas), E2 (24 corridas), E3 (10 corridas), E4 (8 corridas)
+> y E5 ya simulan de verdad; E6 sigue siendo esqueleto y sus hooks avisan con un WARN.
 > Si faltan `pandas` o `matplotlib`,
 > el parser falla con mensaje claro y código 4; la instalación recomendada en
 > Ubuntu 24.04 es `sudo apt install python3-pandas python3-matplotlib` (ver
@@ -49,8 +49,8 @@ python3 scripts/parse_stats.py results/e1 > results/e1/e1.csv
 # Automatización de experimentos (Paso 05)
 
 Flujo ejecutable de extremo a extremo para los seis experimentos GEMM en gem5.
-**E1, E2 y E3 ya simulan de verdad** (ver secciones propias); E5 también tiene su
-generador de CSV. En E4 y E6 los hooks todavía avisan con un WARN y el
+**E1, E2, E3 y E4 ya simulan de verdad** (ver secciones propias); E5 también tiene su
+generador de CSV. En E6 los hooks todavía avisan con un WARN y el
 pipeline sigue.
 
 ## Árbol
@@ -74,6 +74,7 @@ scripts/
 │  ├─ e1.metrics                 # métricas reales de E1 (alias |, @zero, @expresión)
 │  ├─ e2.metrics                 # métricas reales de E2 (alias |, @cuenta, @expresión)
 │  ├─ e3.metrics                 # métricas de E3 (ciclos, instrucciones, mezcla por clase)
+│  ├─ e4.metrics                 # métricas de E4 (tiempo de la ROI, L2, reparto por núcleo)
 │  └─ e5.metrics                 # métricas reales de E5 (alias |, @zero, @expresión)
 └─ guia_e2.md                    # guía reproducible de E2 (instalación, ejecución, verificación)
 ```
@@ -277,6 +278,56 @@ reducción de instrucciones contra la ideal VL/32, ejes log₂), `cycles_by_conf
 e `instruction_mix`.
 
 Variables: `E3_VLS`, `E3_WIDTH` (2), `E3_ROB` (192), `E3_TIMEOUT` (900 s).
+
+## Experimento E4 (implementado)
+
+GEMM paralelo por filas (`bin/gemm_omp <N> <hilos>`, OpenMP) con hilos = núcleos,
+en 1, 2, 4 y 8 núcleos O3 de ancho 2 (ROB 192, timebuffer 16, igual que E3) con
+la caché clásica de `se.py`: L1 privadas y L2 compartida. Barrido por defecto:
+núcleos {1, 2, 4, 8} × N {64, 128} = 8 corridas.
+
+```bash
+scripts/run_e4.sh --sizes 16          # humo: 4 corridas cortas
+scripts/run_e4.sh                     # barrido completo (8 corridas)
+scripts/run_e4.sh --only c8_n128      # una sola configuración
+scripts/run_e4.sh --skip-run          # reparsear sin simular
+```
+
+**Medición del tiempo.** Se usa `cpu0.numCycles` (hilo principal, activo en
+toda la ROI). El `numCycles` de los demás núcleos **no** sirve: los que estaban
+suspendidos antes de `m5_reset_stats()` no reinician bien ese contador (en E5,
+con 4 núcleos, dan 13.66 M ciclos para una ROI de 11.73 M). El parser valida
+que `simTicks / cycles` sea igual en todas las corridas.
+
+**OpenMP en modo SE.** Funciona: E5 ya corrió `gemm_omp` con 2–8 núcleos y las
+instrucciones quedaron repartidas por igual. Si fallara, recompilar con
+`-DGEMM_USE_PTHREADS`.
+
+**Verificaciones automáticas.**
+
+* `exp_validate`: sondeo `--initialize-only` con 2 núcleos; falla si los
+  parámetros por núcleo no existen o no se aplican.
+* `exp_run_one`, por corrida: `resultado=CORRECTO`, `hilos solicitados = k`, dos
+  bloques de stats y, en `config.json`, exactamente k CPUs O3 con ancho, ROB y
+  timebuffers pedidos en **todas**.
+* `parse_stats.py --metadata-mode e4`: núcleos con trabajo en la ROI (> 1 % de
+  las instrucciones) = núcleos simulados (si OpenMP crea menos hilos, falla);
+  `simTicks/cycles` constante; aviso si las instrucciones totales crecen > 5 %
+  (espera activa de OpenMP); informa el sobrecosto de `gemm_omp` con 1 hilo
+  frente al escalar de E2 `w2_rob192`.
+
+**Columnas del CSV** (`results/e4/e4.csv`): `experiment, config, cores, N` +
+`metrics/e4.metrics` (ciclos de la ROI, `sim_ticks`, instrucciones totales, L2
+compartida, instrucciones y L1D por núcleo `*_cpu0..7`) + derivadas: `active_cores`,
+`load_imbalance` (máx/media de instrucciones por núcleo), `speedup`,
+`efficiency`, `serial_fraction_kf` (Karp–Flatt: `(1/S − 1/k)/(1 − 1/k)`) y
+`serial_fraction_amdahl` (ajuste de mínimos cuadrados de Amdahl con todos los
+k > 1 del mismo N).
+
+**Gráficos** (`results/e4/plots/`): `speedup_vs_cores` (medido, ideal y curva de
+Amdahl ajustada), `efficiency_serial_fraction` y `l2_misses`.
+
+Variables: `E4_CORES` ("1 2 4 8"), `E4_WIDTH` (2), `E4_ROB` (192), `E4_TIMEOUT` (1800 s).
 
 ## Requisitos e instalación de dependencias
 

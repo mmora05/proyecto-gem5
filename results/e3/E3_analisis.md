@@ -106,4 +106,3 @@ Para E6: con el modelo de costo `núcleos × (W/2 + VL/128)`, pasar de VL 512 a 
 4. **`l2_miss_rate` de `N=64` no es fiable** (`0.45` sobre unas decenas de fallos obligatorios; la matriz cabe entera). Para la jerarquía se usan los valores de `N=128`.
 5. **VL no potencias de 2 (768) no se midieron.** La arquitectura SVE original las permite; se pueden agregar con `E3_VLS="128 256 512 768 1024"`.
 6. **Bloque ROI 0**: cada `stats.txt` tiene dos bloques; se usa el delimitado por `m5_reset_stats()` / `m5_dump_stats()`.
-7. **Uso de IA**: el script `run_e3.sh`, el modo `e3` del parser y este borrador se hicieron con asistencia de IA. Las cifras provienen de simulaciones propias del grupo y deben declararse en la bitácora (AC3).

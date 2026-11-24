@@ -66,6 +66,14 @@ E2_METADATA_COLUMNS: Tuple[str, ...] = ("experiment", "config", "width", "rob", 
 # Esquema de E3: una fila por variante (scalar|sve) × VL × N. ``lanes`` = floats
 # de 32 bits por registro SVE (VL/32); vacío en la variante escalar.
 E3_METADATA_COLUMNS: Tuple[str, ...] = ("experiment", "config", "variant", "vl_bits", "lanes", "N")
+# Esquema de E4: una fila por núcleos × N.
+E4_METADATA_COLUMNS: Tuple[str, ...] = ("experiment", "config", "cores", "N")
+# Columnas que E4 calcula ENTRE filas (contra 1 núcleo del mismo N).
+E4_DERIVED_COLUMNS: Tuple[str, ...] = (
+    "active_cores", "load_imbalance", "speedup", "efficiency",
+    "serial_fraction_kf", "serial_fraction_amdahl",
+)
+E4_MAX_CORES = 8
 # Columnas que E3 calcula ENTRE filas (contra el escalar del mismo N).
 E3_DERIVED_COLUMNS: Tuple[str, ...] = (
     "speedup_cycles", "inst_reduction", "vector_efficiency",
@@ -104,6 +112,9 @@ def register_label_pattern(experiment: str) -> Callable[[str], str]:
 
 E2_LABEL_PATTERN = register_label_pattern("e2")(
     r"w(?P<W>\d+)_rob(?P<ROB>\d+)_n(?P<N>\d+)"
+)
+E4_LABEL_PATTERN = register_label_pattern("e4")(
+    r"c(?P<cores>\d+)_n(?P<N>\d+)"
 )
 E3_LABEL_PATTERN = register_label_pattern("e3")(
     r"(?P<variant>scalar|sve)(?:_vl(?P<VL>\d+))?_n(?P<N>\d+)"
@@ -235,9 +246,9 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--metadata-mode",
-        choices=("legacy", "e1", "e2", "e3"),
+        choices=("legacy", "e1", "e2", "e3", "e4"),
         default=os.environ.get("METADATA_MODE", "legacy"),
-        help="esquema de columnas de metadatos (legacy|e1|e2|e3; default: legacy)",
+        help="esquema de columnas de metadatos (legacy|e1|e2|e3|e4; default: legacy)",
     )
     parser.add_argument(
         "--no-header", action="store_true", help="no escribe la cabecera CSV"
@@ -461,6 +472,18 @@ def derive_metadata(
             "config": label,
             "width": groups.get("W", ""),
             "rob": groups.get("ROB", ""),
+            "N": groups.get("N", match.group(1) if match else ""),
+        }
+    if metadata_mode == "e4":
+        pattern = re.compile("^" + LABEL_PATTERN_REGISTRY.get("e4", E4_LABEL_PATTERN) + "$")
+        found = pattern.match(label)
+        if not found:
+            log_warn(f"la etiqueta '{label}' no coincide con el patrón registrado de E4")
+        groups = found.groupdict() if found else {}
+        return {
+            "experiment": experiment,
+            "config": label,
+            "cores": groups.get("cores", ""),
             "N": groups.get("N", match.group(1) if match else ""),
         }
     if metadata_mode == "e3":
@@ -690,6 +713,149 @@ def validate_e3_dataframe(dataframe: "pd.DataFrame", results_dir: Path) -> None:
                 log_info(f"E3: {row['config']} reproduce E2 w2_rob192 (Δciclos {delta * 100:.3f} %)")
 
 
+def e4_amdahl_fit(points: Sequence[Tuple[float, float]]) -> Optional[float]:
+    """Fracción serial s que mejor ajusta 1/S = s + (1 - s)/p (mínimos cuadrados).
+
+    Con x = 1/p la ley queda 1/S - x = s·(1 - x): regresión por el origen.
+    Sólo usa p > 1; devuelve None si no hay puntos.
+    """
+    num = den = 0.0
+    for cores, speedup in points:
+        if cores <= 1 or speedup <= 0:
+            continue
+        x = 1.0 / cores
+        num += (1.0 - x) * (1.0 / speedup - x)
+        den += (1.0 - x) ** 2
+    return num / den if den > 0 else None
+
+
+def add_e4_derived(dataframe: "pd.DataFrame") -> "pd.DataFrame":
+    """Agrega speedup, eficiencia y fracción serial respecto a 1 núcleo del mismo N.
+
+    speedup            = cycles(1 núcleo) / cycles(k núcleos)   (cycles = cpu0, la ROI)
+    efficiency         = speedup / k
+    serial_fraction_kf = (1/S - 1/k) / (1 - 1/k)   (Karp–Flatt, una por k > 1)
+    serial_fraction_amdahl = ajuste de Amdahl con todos los k > 1 del mismo N
+    active_cores       = núcleos con > 1 % de las instrucciones de la ROI
+    load_imbalance     = máx / media de instrucciones entre los núcleos activos
+    """
+    work = dataframe.copy()
+    for column in E4_DERIVED_COLUMNS:
+        work[column] = ""
+    if work.empty:
+        return work
+    cycles = pd.to_numeric(work["cycles"], errors="coerce")
+    cores = pd.to_numeric(work["cores"], errors="coerce")
+    per_core = [f"insts_cpu{i}" for i in range(E4_MAX_CORES) if f"insts_cpu{i}" in work.columns]
+    for idx in work.index:
+        raw = [pd.to_numeric(work.at[idx, c], errors="coerce") for c in per_core]
+        values = [0.0 if pd.isna(v) else float(v) for v in raw]
+        total = sum(values)
+        active = [v for v in values if total > 0 and v > 0.01 * total]
+        work.at[idx, "active_cores"] = str(len(active))
+        if active:
+            work.at[idx, "load_imbalance"] = f"{max(active) / (sum(active) / len(active)):.6f}"
+    for size in sorted(work["N"].astype(str).unique(), key=lambda v: int(v) if v.isdigit() else 0):
+        in_size = work["N"].astype(str) == size
+        base = work[in_size & (cores == 1)]
+        if base.empty:
+            log_warn(f"E4: falta la corrida de 1 núcleo para N={size}; no se calcula speedup")
+            continue
+        base_cycles = float(cycles[base.index[0]])
+        points = []
+        for idx in work.index[in_size]:
+            k, c = float(cores[idx]), float(cycles[idx])
+            if not (k > 0 and c > 0):
+                continue
+            speedup = base_cycles / c
+            points.append((k, speedup))
+            work.at[idx, "speedup"] = f"{speedup:.6f}"
+            work.at[idx, "efficiency"] = f"{speedup / k:.6f}"
+            if k > 1:
+                work.at[idx, "serial_fraction_kf"] = f"{(1 / speedup - 1 / k) / (1 - 1 / k):.6f}"
+        fit = e4_amdahl_fit(points)
+        if fit is not None:
+            for idx in work.index[in_size]:
+                work.at[idx, "serial_fraction_amdahl"] = f"{fit:.6f}"
+    return work
+
+
+def validate_e4_dataframe(dataframe: "pd.DataFrame", results_dir: Path) -> None:
+    """Verificaciones de cordura de E4: falla con 1 si los datos no son fiables.
+
+    Errores: columnas mínimas; ciclos/instrucciones no finitos o <= 0; núcleos
+    activos distintos de los simulados (un hilo no corrió o se amontonaron);
+    relación sim_ticks/cycles distinta entre corridas (cycles no mide la ROI).
+    Avisos: instrucciones totales que crecen > 5 % con los núcleos (spin de
+    OpenMP); sobrecosto de OpenMP con 1 núcleo frente al escalar de E2.
+    """
+    if dataframe.empty:
+        log_warn("E4: DataFrame vacío; se omiten las verificaciones de cordura")
+        return
+    required = ("config", "cores", "N", "cycles", "sim_ticks", "instructions", "active_cores")
+    missing = [name for name in required if name not in dataframe.columns]
+    if missing:
+        raise ParserError(EXIT_ERROR, f"E4: faltan columnas obligatorias: {', '.join(missing)}")
+
+    import numpy as np  # disponible con pandas; import diferido
+
+    for column in ("cycles", "sim_ticks", "instructions"):
+        values = pd.to_numeric(dataframe[column], errors="coerce").to_numpy(dtype=float)
+        if not bool(np.isfinite(values).all()) or bool((values <= 0).any()):
+            raise ParserError(EXIT_ERROR, f"E4: '{column}' tiene valores vacíos, nan/inf o <= 0")
+
+    problems: List[str] = []
+    ratios = []
+    for row in dataframe.to_dict("records"):
+        label, k = str(row["config"]), int(row["cores"])
+        if not 1 <= k <= E4_MAX_CORES:
+            problems.append(f"{label}: {k} núcleos fuera de 1..{E4_MAX_CORES}")
+        if int(row["active_cores"]) != k:
+            problems.append(
+                f"{label}: {row['active_cores']} núcleos con trabajo en la ROI, se simularon {k} "
+                "(¿OpenMP creó menos hilos?)"
+            )
+        ratios.append((label, float(row["sim_ticks"]) / float(row["cycles"])))
+    reference = ratios[0][1]
+    for label, ratio in ratios:
+        if abs(ratio - reference) / reference > 0.001:
+            problems.append(
+                f"{label}: sim_ticks/cycles={ratio:.2f} != {reference:.2f}; "
+                "cycles no mide la ROI completa"
+            )
+    if problems:
+        raise ParserError(EXIT_ERROR, "E4: " + "; ".join(problems))
+
+    for size, group in dataframe.groupby(dataframe["N"].astype(str)):
+        ordered = group.assign(_k=group["cores"].astype(int)).sort_values("_k")
+        insts = ordered["instructions"].astype(float).tolist()
+        if insts and max(insts) > 1.05 * insts[0]:
+            log_warn(
+                f"E4: N={size}: las instrucciones totales crecen con los núcleos "
+                f"({[int(v) for v in insts]}); probable espera activa de OpenMP"
+            )
+
+    e2_csv = results_dir.parent / "e2" / "e2.csv"
+    if not e2_csv.is_file():
+        log_warn(f"E4: no se encontró {e2_csv}; se omite la comparación con el escalar")
+        return
+    e2 = pd.read_csv(e2_csv)
+    if not {"width", "rob", "N", "cycles"}.issubset(e2.columns):
+        return
+    one = dataframe[dataframe["cores"].astype(int) == 1]
+    for row in one.to_dict("records"):
+        ref = e2[(e2["N"].astype(str) == str(row["N"])) & (e2["width"].astype(int) == 2)
+                 & (e2["rob"].astype(int) == 192)]
+        if ref.empty:
+            continue
+        e2_cycles = float(ref.iloc[0]["cycles"])
+        overhead = (float(row["cycles"]) - e2_cycles) / e2_cycles * 100
+        log_info(
+            f"E4: {row['config']}: gemm_omp con 1 hilo = {float(row['cycles']):.0f} ciclos vs "
+            f"escalar E2 w2_rob192 = {e2_cycles:.0f} (sobrecosto OpenMP {overhead:+.2f} %)"
+        )
+
+
 # ---------------------------------------------------------------------------
 # Construcción de datos
 # ---------------------------------------------------------------------------
@@ -709,6 +875,8 @@ def build_dataframe(
         metadata = E2_METADATA_COLUMNS
     elif metadata_mode == "e3":
         metadata = E3_METADATA_COLUMNS
+    elif metadata_mode == "e4":
+        metadata = E4_METADATA_COLUMNS
     else:
         metadata = METADATA_COLUMNS
     columns = list(metadata) + [column for column, _ in metrics]
@@ -1281,6 +1449,134 @@ def plot_e3_instruction_mix(dataframe: "pd.DataFrame", plot_dir: Path, plot_form
     plt.close(fig)
 
 
+# --- Graficadores específicos de E4 ------------------------------------------
+
+
+def _e4_numeric(dataframe: "pd.DataFrame") -> Tuple["pd.DataFrame", List[str]]:
+    """Copia con columnas numéricas y la lista ordenada de N."""
+    work = dataframe.copy()
+    work["_n"] = work["N"].astype(str)
+    work["_k"] = pd.to_numeric(work["cores"], errors="coerce")
+    for column in ("speedup", "efficiency", "serial_fraction_kf", "serial_fraction_amdahl",
+                   "l2_misses", "l2_miss_rate", "cycles"):
+        if column in work.columns:
+            work[column] = pd.to_numeric(work[column], errors="coerce")
+    sizes = sorted(work["_n"].unique(), key=int)
+    return work.sort_values("_k"), sizes
+
+
+@register_plotter("e4")
+def plot_e4_speedup(dataframe: "pd.DataFrame", plot_dir: Path, plot_format: str) -> None:
+    """Speedup medido vs. núcleos, con la ideal y la curva de Amdahl ajustada."""
+    if any(c not in dataframe.columns for c in ("cores", "N", "speedup")) or dataframe.empty:
+        log_warn("plot_e4_speedup: faltan columnas o filas; se omite")
+        return
+    plt = _matplotlib()
+    work, sizes = _e4_numeric(dataframe)
+    work = work[work["speedup"].notna()]
+    if work.empty:
+        log_warn("plot_e4_speedup: no hay speedup calculado (¿falta 1 núcleo?); se omite")
+        return
+    ks = sorted(int(k) for k in work["_k"].unique())
+    dense = [1 + i * (ks[-1] - 1) / 100 for i in range(101)]
+    fig, ax = plt.subplots(figsize=(8.5, 5.2))
+    ax.plot(ks, ks, linestyle=":", linewidth=2, color=E3_IDEAL_COLOR, label="Ideal (lineal)")
+    for index, size in enumerate(sizes):
+        color = E3_SERIES_COLORS[index % len(E3_SERIES_COLORS)]
+        series = work[work["_n"] == size]
+        ax.plot(series["_k"], series["speedup"], marker="o", markersize=7, linewidth=2,
+                color=color, label=f"Medido, N={size}")
+        fit = series["serial_fraction_amdahl"].dropna()
+        if not fit.empty:
+            f = float(fit.iloc[0])
+            ax.plot(dense, [1 / (f + (1 - f) / p) for p in dense], linestyle="--",
+                    linewidth=1.5, color=color, label=f"Amdahl ajustado, N={size} (serial {f * 100:.1f} %)")
+        last = series.iloc[-1]
+        ax.annotate(f"{last['speedup']:.2f}×", (last["_k"], last["speedup"]),
+                    textcoords="offset points", xytext=(8, 6 - 14 * index), fontsize=9)
+    ax.set_xticks(ks)
+    ax.set_xlabel("Núcleos O3 (= hilos)")
+    ax.set_ylabel("Speedup respecto a 1 núcleo (×)")
+    ax.set_title("E4: speedup del GEMM paralelo (ROI, O3 ancho 2)")
+    ax.grid(alpha=0.25)
+    ax.legend(loc="upper left", fontsize=8)
+    fig.tight_layout()
+    fig.savefig(plot_dir / f"speedup_vs_cores.{plot_format}", dpi=150)
+    plt.close(fig)
+
+
+@register_plotter("e4")
+def plot_e4_efficiency(dataframe: "pd.DataFrame", plot_dir: Path, plot_format: str) -> None:
+    """Eficiencia y fracción serial de Karp–Flatt por número de núcleos (dos paneles)."""
+    if any(c not in dataframe.columns for c in ("cores", "N", "efficiency", "serial_fraction_kf")):
+        log_warn("plot_e4_efficiency: faltan columnas; se omite")
+        return
+    plt = _matplotlib()
+    work, sizes = _e4_numeric(dataframe)
+    ks = sorted(int(k) for k in work["_k"].dropna().unique())
+    width = 0.8 / max(1, len(sizes))
+    fig, (left, right) = plt.subplots(1, 2, figsize=(11, 4.6))
+    for index, size in enumerate(sizes):
+        color = E3_SERIES_COLORS[index % len(E3_SERIES_COLORS)]
+        series = work[work["_n"] == size].set_index("_k")
+        xs = [i + (index - (len(sizes) - 1) / 2) * width for i in range(len(ks))]
+        eff = [float(series["efficiency"].get(k, float("nan"))) * 100 for k in ks]
+        left.bar(xs, eff, width=width, color=color, label=f"N={size}", edgecolor="white", linewidth=2)
+        for x, v in zip(xs, eff):
+            if v == v:
+                left.text(x, v, f"{v:.0f}", ha="center", va="bottom", fontsize=8)
+        kf_ks = [k for k in ks if k > 1]
+        kf = [float(series["serial_fraction_kf"].get(k, float("nan"))) * 100 for k in kf_ks]
+        right.plot(kf_ks, kf, marker="o", markersize=7, linewidth=2, color=color, label=f"N={size}")
+    left.axhline(100, linestyle=":", color=E3_IDEAL_COLOR, linewidth=1.5)
+    left.set_xticks(range(len(ks)))
+    left.set_xticklabels([str(k) for k in ks])
+    left.set_xlabel("Núcleos")
+    left.set_ylabel("Eficiencia = speedup / núcleos (%)")
+    left.set_title("Eficiencia")
+    left.grid(axis="y", alpha=0.25)
+    left.set_ylim(0, 118)
+    left.legend(fontsize=8, loc="upper right", ncol=len(sizes))
+    right.set_xticks([k for k in ks if k > 1])
+    right.set_xlabel("Núcleos")
+    right.set_ylabel("Fracción serial estimada (%)")
+    right.set_title("Fracción serial (Karp–Flatt)")
+    right.set_ylim(bottom=0)
+    right.grid(alpha=0.25)
+    right.legend(fontsize=8)
+    fig.suptitle("E4: eficiencia y fracción serial")
+    fig.tight_layout()
+    fig.savefig(plot_dir / f"efficiency_serial_fraction.{plot_format}", dpi=150)
+    plt.close(fig)
+
+
+@register_plotter("e4")
+def plot_e4_l2_misses(dataframe: "pd.DataFrame", plot_dir: Path, plot_format: str) -> None:
+    """Fallos absolutos de la L2 compartida por número de núcleos, un panel por N."""
+    if any(c not in dataframe.columns for c in ("cores", "N", "l2_misses")) or dataframe.empty:
+        log_warn("plot_e4_l2_misses: faltan columnas o filas; se omite")
+        return
+    plt = _matplotlib()
+    work, sizes = _e4_numeric(dataframe)
+    fig, axes = plt.subplots(1, len(sizes), figsize=(5.2 * len(sizes), 4.4), squeeze=False)
+    for ax, size in zip(axes[0], sizes):
+        series = work[work["_n"] == size]
+        labels = [str(int(k)) for k in series["_k"]]
+        bars = ax.bar(labels, series["l2_misses"], color=E3_SERIES_COLORS[0], width=0.6,
+                      edgecolor="white", linewidth=2)
+        for bar, value in zip(bars, series["l2_misses"]):
+            ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height(), f"{value:,.0f}",
+                    ha="center", va="bottom", fontsize=8)
+        ax.set_xlabel("Núcleos")
+        ax.set_ylabel("Fallos de L2 en la ROI")
+        ax.set_title(f"N={size}")
+        ax.grid(axis="y", alpha=0.25)
+    fig.suptitle("E4: fallos de la L2 compartida")
+    fig.tight_layout()
+    fig.savefig(plot_dir / f"l2_misses.{plot_format}", dpi=150)
+    plt.close(fig)
+
+
 def plot_results(
     dataframe: "pd.DataFrame", plot_dir: Path, plot_format: str, experiment: str
 ) -> None:
@@ -1331,6 +1627,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if args.metadata_mode == "e3":
             dataframe = add_e3_derived(dataframe)
             validate_e3_dataframe(dataframe, root)
+        if args.metadata_mode == "e4":
+            dataframe = add_e4_derived(dataframe)
+            validate_e4_dataframe(dataframe, root)
         write_csv(dataframe, args.no_header)
 
         if args.plot:
