@@ -1,5 +1,5 @@
 # Entorno de ejecución de E3 (generado automáticamente)
-fecha=2026-11-24T16:57:26-06:00
+fecha=2026-11-24T20:09:52-06:00
 host=ana-Inspiron-3501
 gem5_version=v26.0.0.0-2-ge97d8fbfbe e97d8fbfbe4ff549b2c90183956f719ada856756
 gem5_mode=docker

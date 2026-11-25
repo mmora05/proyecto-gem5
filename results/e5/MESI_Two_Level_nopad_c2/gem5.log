@@ -10,8 +10,8 @@ gem5 is copyrighted software; use the --copyright option for details.
 
 gem5 version 26.0.0.0
 gem5 compiled Nov 22 2026 04:47:47
-gem5 started Nov 24 2026 23:05:51
-gem5 executing on 8dc02fa139bd, pid 1
+gem5 started Nov 25 2026 02:18:02
+gem5 executing on 943e14761ffe, pid 1
 command line: /gem5-e5/MESI_Two_Level/gem5.opt -d /home/ana/proyecto-gem5/results/e5/MESI_Two_Level_nopad_c2 /gem5-e5/MESI_Two_Level/configs/deprecated/example/se.py -n 2 --ruby --cpu-type=TimingSimpleCPU -c /home/ana/proyecto-gem5/bin/false_sharing -o '2 nopad 100000'
 
 info: Standard input is not a terminal, disabling listeners.

@@ -2156,7 +2156,7 @@
                         "euid": 100,
                         "eventq_index": 0,
                         "executable": "/home/ana/proyecto-gem5/bin/gemm_sve",
-                        "gid": 1000,
+                        "gid": 124,
                         "input": "cin",
                         "kvmInSE": false,
                         "maxStackSize": 67108864,

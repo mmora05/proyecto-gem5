@@ -10,8 +10,8 @@ gem5 is copyrighted software; use the --copyright option for details.
 
 gem5 version 26.0.0.0
 gem5 compiled Oct 30 2026 01:16:15
-gem5 started Nov 24 2026 22:44:04
-gem5 executing on bbd292bb7c7f, pid 1
+gem5 started Nov 25 2026 01:57:28
+gem5 executing on d86d782ea9f0, pid 1
 command line: /opt/gem5/build/ARM/gem5.opt -d /home/ana/proyecto-gem5/results/e1/o3_n64 /opt/gem5/configs/deprecated/example/se.py --cpu-type=O3CPU --num-cpus=1 --caches --l2cache --l1i_size=32KiB --l1d_size=64KiB --l2_size=2MiB --cpu-clock=1GHz --sys-clock=1GHz --mem-size=2GiB -c /home/ana/proyecto-gem5/bin/gemm_scalar -o 64
 
 info: Standard input is not a terminal, disabling listeners.
