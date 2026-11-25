@@ -85,3 +85,14 @@ deps_short_warning() {
     log_warn "dependencias faltantes, ver mensaje inicial / docu_scripts.md"
     DEPENDENCIES_WARNED=1
 }
+
+# Verifica que Docker responde con el comando configurado (DOCKER_CMD).
+require_docker_access() {
+    if "${DOCKER_CMD[@]}" info >/dev/null 2>&1; then
+        return 0
+    fi
+    log_error "No se puede usar Docker sin contraseña (o el servicio no está activo)."
+    log_error "Agrega tu usuario al grupo docker: sudo usermod -aG docker \$USER y reinicia la sesión,"
+    log_error "o ejecuta con DOCKER_USE_SUDO=1 (pedirá contraseña)."
+    return 4
+}

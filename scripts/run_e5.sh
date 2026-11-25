@@ -17,7 +17,7 @@ readonly -a E5_CORES=(2 4 8)
 
 exp_validate() {
     if (( DRY_RUN == 0 )); then
-        sudo -v || return
+        require_docker_access || return
     fi
 }
 
@@ -55,7 +55,7 @@ exp_run_one() {
         require_file "$E5_GEM5_DIR/$protocolo/configs/deprecated/example/se.py" || return
     fi
 
-    run_cmd_to_log "$salida/gem5.log" sudo docker run --rm \
+    run_cmd_to_log "$salida/gem5.log" "${DOCKER_CMD[@]}" run --rm \
         --user "$(id -u):$(id -g)" \
         -v "$REPO_ROOT:$REPO_ROOT" -v "$RESULTS_DIR:$RESULTS_DIR" \
         -v "$BIN_DIR:$BIN_DIR:ro" -v "$E5_GEM5_DIR:/gem5-e5:ro" \
