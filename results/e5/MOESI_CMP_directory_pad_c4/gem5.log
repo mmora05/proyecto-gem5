@@ -10,9 +10,9 @@ gem5 is copyrighted software; use the --copyright option for details.
 
 gem5 version 26.0.0.0
 gem5 compiled Nov 22 2026 04:46:13
-gem5 started Nov 23 2026 00:35:45
-gem5 executing on fdb8ae0148b0, pid 1
-command line: /gem5-e5/MOESI_CMP_directory/gem5.opt -d /home/mariano-m/Desktop/proyecto-gem5/results/e5/MOESI_CMP_directory_pad_c4 /gem5-e5/MOESI_CMP_directory/configs/deprecated/example/se.py -n 4 --ruby --cpu-type=TimingSimpleCPU -c /home/mariano-m/Desktop/proyecto-gem5/bin/false_sharing -o '4 pad 100000'
+gem5 started Nov 24 2026 23:10:22
+gem5 executing on 52055722d230, pid 1
+command line: /gem5-e5/MOESI_CMP_directory/gem5.opt -d /home/ana/proyecto-gem5/results/e5/MOESI_CMP_directory_pad_c4 /gem5-e5/MOESI_CMP_directory/configs/deprecated/example/se.py -n 4 --ruby --cpu-type=TimingSimpleCPU -c /home/ana/proyecto-gem5/bin/false_sharing -o '4 pad 100000'
 
 info: Standard input is not a terminal, disabling listeners.
 **** REAL SIMULATION ****
@@ -50,4 +50,4 @@ src/sim/syscall_emul.cc:86: warn: ignoring syscall madvise(...)
   hilo 3: direccion=0x4a9280 linea_de_cache=0x12a4a
   lineas de cache distintas: 4 de 4 hilos
 [false_sharing] hilos=4 layout=pad iteraciones=100000 resultado=CORRECTO
-Exiting @ tick 1255485500 because exiting with last active thread context
+Exiting @ tick 1255283500 because exiting with last active thread context

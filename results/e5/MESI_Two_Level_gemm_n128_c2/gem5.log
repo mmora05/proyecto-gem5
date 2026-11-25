@@ -10,9 +10,9 @@ gem5 is copyrighted software; use the --copyright option for details.
 
 gem5 version 26.0.0.0
 gem5 compiled Nov 22 2026 04:47:47
-gem5 started Nov 23 2026 00:32:55
-gem5 executing on 45d6df6127ae, pid 1
-command line: /gem5-e5/MESI_Two_Level/gem5.opt -d /home/mariano-m/Desktop/proyecto-gem5/results/e5/MESI_Two_Level_gemm_n128_c2 /gem5-e5/MESI_Two_Level/configs/deprecated/example/se.py -n 2 --ruby --cpu-type=TimingSimpleCPU -c /home/mariano-m/Desktop/proyecto-gem5/bin/gemm_omp -o '128 2'
+gem5 started Nov 24 2026 23:05:51
+gem5 executing on c4d1630a7e4b, pid 1
+command line: /gem5-e5/MESI_Two_Level/gem5.opt -d /home/ana/proyecto-gem5/results/e5/MESI_Two_Level_gemm_n128_c2 /gem5-e5/MESI_Two_Level/configs/deprecated/example/se.py -n 2 --ruby --cpu-type=TimingSimpleCPU -c /home/ana/proyecto-gem5/bin/gemm_omp -o '128 2'
 
 info: Standard input is not a terminal, disabling listeners.
 **** REAL SIMULATION ****
@@ -34,4 +34,4 @@ src/sim/syscall_emul.cc:86: warn: ignoring syscall set_robust_list(...)
 src/arch/arm/insts/pseudo.cc:174: warn: 	instruction 'bti' unimplemented
 [gemm_omp] hilos solicitados = 2
 [gemm_omp] N=128 resultado=CORRECTO
-Exiting @ tick 36482859500 because exiting with last active thread context
+Exiting @ tick 36482249000 because exiting with last active thread context
