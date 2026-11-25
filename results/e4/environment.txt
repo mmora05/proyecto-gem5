@@ -1,12 +1,12 @@
 # Entorno de ejecución de E4 (generado automáticamente)
-fecha=2026-11-24T00:12:42-06:00
-host=pvonline
+fecha=2026-11-24T20:12:49-06:00
+host=ana-Inspiron-3501
 gem5_version=v26.0.0.0-2-ge97d8fbfbe e97d8fbfbe4ff549b2c90183956f719ada856756
 gem5_mode=docker
 gem5_image=mmora05/gem5-env:latest
 gem5_bin=/opt/gem5/build/ARM/gem5.opt
 se_py=/opt/gem5/configs/deprecated/example/se.py
-binario=/home/pvonline/proyecto-gem5/bin/gemm_omp (OpenMP, -O2 -fno-tree-vectorize, hilos = núcleos)
+binario=/home/ana/proyecto-gem5/bin/gemm_omp (OpenMP, -O2 -fno-tree-vectorize, hilos = núcleos)
 barrido_nucleos=1 2 4 8
 barrido_sizes=64 128
 nucleo=O3CPU ancho=2 (fetchWidth decodeWidth renameWidth dispatchWidth issueWidth wbWidth commitWidth) rob=192 timebuffer=16, en cada núcleo
@@ -15,5 +15,5 @@ reloj=cpu 1GHz sys 1GHz, mem-size=2GiB
 tiempo_roi=system.cpu0.numCycles (validado contra simTicks)
 timeout_por_corrida=1800s (E4_TIMEOUT)
 roi_block_index=0
-python=3.14.4
-librerias=pandas=2.3.3 matplotlib=3.10.7+dfsg1
+python=3.12.3
+librerias=pandas=2.1.4 matplotlib=3.6.3

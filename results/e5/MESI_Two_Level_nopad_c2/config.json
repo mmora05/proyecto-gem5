@@ -42,7 +42,7 @@
                 "app_path": "/proc",
                 "eventq_index": 0,
                 "host_paths": [
-                    "/home/mariano-m/Desktop/proyecto-gem5/results/e5/MESI_Two_Level_nopad_c2/fs/proc"
+                    "/home/ana/proyecto-gem5/results/e5/MESI_Two_Level_nopad_c2/fs/proc"
                 ]
             },
             {
@@ -53,7 +53,7 @@
                 "app_path": "/sys",
                 "eventq_index": 0,
                 "host_paths": [
-                    "/home/mariano-m/Desktop/proyecto-gem5/results/e5/MESI_Two_Level_nopad_c2/fs/sys"
+                    "/home/ana/proyecto-gem5/results/e5/MESI_Two_Level_nopad_c2/fs/sys"
                 ]
             },
             {
@@ -64,7 +64,7 @@
                 "app_path": "/tmp",
                 "eventq_index": 0,
                 "host_paths": [
-                    "/home/mariano-m/Desktop/proyecto-gem5/results/e5/MESI_Two_Level_nopad_c2/fs/tmp"
+                    "/home/ana/proyecto-gem5/results/e5/MESI_Two_Level_nopad_c2/fs/tmp"
                 ]
             }
         ],
@@ -717,20 +717,20 @@
                         "name": "workload",
                         "path": "system.cpu0.workload",
                         "cmd": [
-                            "/home/mariano-m/Desktop/proyecto-gem5/bin/false_sharing",
+                            "/home/ana/proyecto-gem5/bin/false_sharing",
                             "2",
                             "nopad",
                             "100000"
                         ],
-                        "cwd": "/home/mariano-m/Desktop/proyecto-gem5",
+                        "cwd": "/home/ana/proyecto-gem5",
                         "drivers": [],
                         "egid": 100,
                         "env": [],
                         "errout": "cerr",
                         "euid": 100,
                         "eventq_index": 0,
-                        "executable": "/home/mariano-m/Desktop/proyecto-gem5/bin/false_sharing",
-                        "gid": 1000,
+                        "executable": "/home/ana/proyecto-gem5/bin/false_sharing",
+                        "gid": 124,
                         "input": "cin",
                         "kvmInSE": false,
                         "maxStackSize": 67108864,
