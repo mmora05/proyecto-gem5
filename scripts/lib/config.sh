@@ -96,3 +96,12 @@ CLEAN="${CLEAN:-0}"
 ONLY_LABEL="${ONLY_LABEL:-}"
 CLI_HELP="${CLI_HELP:-0}"
 NO_COLOR="${NO_COLOR:-}"
+
+# Comando para invocar Docker. Por defecto sin sudo (usuario en el grupo docker).
+# Si tu usuario no está en el grupo: DOCKER_USE_SUDO=1 scripts/run_all.sh
+# Es un arreglo y no un texto porque IFS no incluye el espacio.
+if [[ "${DOCKER_USE_SUDO:-0}" == 1 ]]; then
+    DOCKER_CMD=(sudo docker)
+else
+    DOCKER_CMD=(docker)
+fi
