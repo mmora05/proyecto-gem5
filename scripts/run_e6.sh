@@ -34,7 +34,16 @@ exp_validate() {
 
 exp_prepare() { :; }
 exp_configurations() { printf '%s\n' "${E6_CASES[@]}"; }
-exp_plot() { :; }
+exp_plot() {
+    if [[ -n "$ONLY_LABEL" ]]; then
+        return 0
+    fi
+
+    local exp_dir="$RESULTS_DIR/$EXP_ID"
+    run_cmd "$PYTHON_BIN" "$EXP_SCRIPT_DIR/plot_e5_e6.py" \
+        "$EXP_ID" "$exp_dir/$EXP_ID.csv" "$exp_dir/plots" \
+        --format "$PLOT_FORMAT"
+}
 exp_cleanup() { :; }
 
 exp_run_one() {
