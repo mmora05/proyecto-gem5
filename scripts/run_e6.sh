@@ -10,10 +10,10 @@ source "$EXP_SCRIPT_DIR/lib/experiment_template.sh"
 
 readonly EXP_ID="e6"
 readonly EXP_TITLE="Integración: GEMM SVE bajo presupuesto de costo"
-readonly EXP_DESCRIPTION="Compara diez configuraciones con costo <= 32 y resume también el presupuesto de 16."
+readonly EXP_DESCRIPTION="Compara diez configuraciones con N=128 o N=1024 y presupuestos de 32 y 16."
 readonly E6_IMAGE="${E6_IMAGE:-ghcr.io/gem5/ubuntu-22.04_all-dependencies:v26-0}"
 readonly E6_GEM5_DIR="${E6_GEM5_DIR:-$HOME/gem5-e5}"
-readonly E6_N=128
+SIZES=128
 readonly E6_ROB=192
 readonly E6_SLOTS=16
 readonly -a E6_WIDTHS=(fetchWidth decodeWidth renameWidth dispatchWidth issueWidth wbWidth commitWidth)
@@ -28,7 +28,7 @@ readonly -a E6_CASES=(
 exp_validate() {
     if (( DRY_RUN == 0 )); then
         require_file "$BIN_DIR/gemm_sve" || return
-        require_docker_access || return
+        sudo -v || return
     fi
 }
 
@@ -38,11 +38,14 @@ exp_plot() {
     if [[ -n "$ONLY_LABEL" ]]; then
         return 0
     fi
-
-    local exp_dir="$RESULTS_DIR/$EXP_ID"
     run_cmd "$PYTHON_BIN" "$EXP_SCRIPT_DIR/plot_e5_e6.py" \
-        "$EXP_ID" "$exp_dir/$EXP_ID.csv" "$exp_dir/plots" \
+        e6 "$E6_RESULTS_DIR/e6.csv" "$E6_RESULTS_DIR/plots" \
         --format "$PLOT_FORMAT"
+}
+
+pipeline_clean() {
+    (( CLEAN == 1 )) || return 0
+    run_cmd rm -rf -- "$E6_RESULTS_DIR"
 }
 exp_cleanup() { :; }
 
@@ -59,7 +62,7 @@ exp_run_one() {
     fi
 
     local sim="/gem5-e5/$protocol"
-    local out="$RESULTS_DIR/e6/$label"
+    local out="$E6_RESULTS_DIR/$label"
     local cpu field
     local -a params=()
     for ((cpu = 0; cpu < cores; cpu++)); do
@@ -80,7 +83,7 @@ exp_run_one() {
     fi
 
     log_info "[e6] Ejecutando $label"
-    if ! run_cmd_to_log "$out/gem5.log" "${DOCKER_CMD[@]}" run --rm \
+    if ! run_cmd_to_log "$out/gem5.log" sudo docker run --rm \
         --user "$(id -u):$(id -g)" \
         -v "$REPO_ROOT:$REPO_ROOT" -v "$out:$out" \
         -v "$BIN_DIR:$BIN_DIR:ro" -v "$E6_GEM5_DIR:/gem5-e5:ro" \
@@ -112,11 +115,11 @@ exp_collect() {
         return 0
     fi
     if (( DRY_RUN == 1 )); then
-        log_info "[e6] Se consolidarían las corridas en $RESULTS_DIR/e6/e6.csv"
+        log_info "[e6] Se consolidarían las corridas en $E6_RESULTS_DIR/e6.csv"
         return 0
     fi
 
-    "$PYTHON_BIN" - "$RESULTS_DIR/e6" "$E6_N" "$E6_ROB" "$E6_SLOTS" \
+    "$PYTHON_BIN" - "$E6_RESULTS_DIR" "$E6_N" "$E6_ROB" "$E6_SLOTS" \
         "${E6_WIDTHS[*]}" "${E6_CASES[@]}" <<'PY'
 import configparser
 import csv
@@ -223,6 +226,7 @@ main() {
     parse_common_cli "$@" || return $?
     if (( CLI_HELP == 1 )); then
         print_experiment_usage "$EXP_ID" "$EXP_TITLE" "$EXP_DESCRIPTION"
+        printf '\nE6 acepta --sizes 128 o --sizes 1024 (default: 128).\n'
         return 0
     fi
     if (( SKIP_RUN == 1 )) && { (( CLEAN == 1 )) || [[ -n "$ONLY_LABEL" ]]; }; then
@@ -233,7 +237,19 @@ main() {
         log_error "[e6] Configuración desconocida: $ONLY_LABEL"
         return 2
     fi
+    case "$SIZES" in
+        128|1024) readonly E6_N="$SIZES" ;;
+        *)
+            log_error "[e6] Elegí un tamaño por ejecución con --sizes 128 o --sizes 1024."
+            return 2
+            ;;
+    esac
     RESULTS_DIR="$(realpath -m -- "$RESULTS_DIR")"
+    if [[ "$E6_N" == 1024 ]]; then
+        readonly E6_RESULTS_DIR="$RESULTS_DIR/e6_n1024"
+    else
+        readonly E6_RESULTS_DIR="$RESULTS_DIR/e6"
+    fi
     run_experiment_pipeline
 }
 

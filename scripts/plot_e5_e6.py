@@ -51,6 +51,10 @@ def plot_e5(rows):
 
 
 def plot_e6(rows):
+    sizes = {int(row["n"]) for row in rows}
+    if len(sizes) != 1:
+        raise ValueError("El CSV de E6 debe contener un solo tamaño de matriz")
+    n = sizes.pop()
     metrics = (
         ("tiempo_simulado_ms", "Tiempo simulado (ms)", min),
         ("gflops_por_costo", "GFLOP/s por unidad de costo", max),
@@ -77,7 +81,7 @@ def plot_e6(rows):
         ax.set(xlabel="Costo (unidades)", ylabel=title)
         ax.grid(alpha=0.22)
     axes[0].legend(fontsize=8)
-    fig.suptitle("E6 · Rendimiento de GEMM con N = 128")
+    fig.suptitle(f"E6 · Rendimiento de GEMM con N = {n}")
     return fig
 
 

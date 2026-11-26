@@ -1,0 +1,38 @@
+warn: The se.py script is deprecated. It will be removed in future releases of  gem5.
+warn: Directory_Controller is deprecated. Use MESI_Two_Level_Directory_Controller instead
+Global frequency set at 1000000000000 ticks per second
+src/mem/dram_interface.cc:691: warn: DRAM device capacity (8192 Mbytes) does not match the address range assigned (512 Mbytes)
+src/base/statistics.hh:279: warn: One of the stats is a legacy stat. Legacy stat is a stat that does not belong to any statistics::Group. Legacy stat is deprecated.
+src/base/stats/storage.hh:278: warn: Bucket size (4) does not divide range [1:32] into equal-sized buckets. Rounding up.
+src/base/stats/storage.hh:278: warn: Bucket size (4) does not divide range [1:8] into equal-sized buckets. Rounding up.
+src/base/stats/storage.hh:278: warn: Bucket size (4) does not divide range [1:32] into equal-sized buckets. Rounding up.
+src/base/stats/storage.hh:278: warn: Bucket size (4) does not divide range [1:8] into equal-sized buckets. Rounding up.
+src/base/statistics.hh:279: warn: One of the stats is a legacy stat. Legacy stat is a stat that does not belong to any statistics::Group. Legacy stat is deprecated.
+src/base/remote_gdb.cc:418: warn: Sockets disabled, not accepting gdb connections
+gem5 Simulator System.  https://www.gem5.org
+gem5 is copyrighted software; use the --copyright option for details.
+
+gem5 version 26.0.0.0
+gem5 compiled Nov 22 2026 04:47:47
+gem5 started Nov 26 2026 06:09:15
+gem5 executing on 8a5cb5472a63, pid 1
+command line: /gem5-e5/MESI_Two_Level/gem5.opt -d /home/ana/proyecto-gem5/results/e6_n1024/mesi_c2_w2_vl512 /gem5-e5/MESI_Two_Level/configs/deprecated/example/se.py --ruby --cpu-type=O3CPU --num-cpus=2 --cpu-clock=1GHz --sys-clock=1GHz -P 'system.cpu[0].fetchWidth=2' -P 'system.cpu[0].decodeWidth=2' -P 'system.cpu[0].renameWidth=2' -P 'system.cpu[0].dispatchWidth=2' -P 'system.cpu[0].issueWidth=2' -P 'system.cpu[0].wbWidth=2' -P 'system.cpu[0].commitWidth=2' -P 'system.cpu[0].numROBEntries=192' -P 'system.cpu[0].forwardComSize=16' -P 'system.cpu[0].backComSize=16' -P 'system.cpu[0].isa[0].sve_vl_se=4' -P 'system.cpu[1].fetchWidth=2' -P 'system.cpu[1].decodeWidth=2' -P 'system.cpu[1].renameWidth=2' -P 'system.cpu[1].dispatchWidth=2' -P 'system.cpu[1].issueWidth=2' -P 'system.cpu[1].wbWidth=2' -P 'system.cpu[1].commitWidth=2' -P 'system.cpu[1].numROBEntries=192' -P 'system.cpu[1].forwardComSize=16' -P 'system.cpu[1].backComSize=16' -P 'system.cpu[1].isa[0].sve_vl_se=4' -c /home/ana/proyecto-gem5/bin/gemm_sve -o '1024 2'
+
+info: Standard input is not a terminal, disabling listeners.
+**** REAL SIMULATION ****
+src/mem/ruby/system/Sequencer.cc:750: warn: Replacement policy updates recently became the responsibility of SLICC state machines. Make sure to setMRU() near callbacks in .sm files!
+src/sim/syscall_emul.cc:86: warn: ignoring syscall set_robust_list(...)
+src/sim/mem_state.cc:443: info: Increasing stack size by one page.
+src/arch/arm/insts/pseudo.cc:174: warn: 	instruction 'bti' unimplemented
+src/sim/syscall_emul.cc:86: warn: ignoring syscall mprotect(...)
+src/sim/syscall_emul.cc:86: warn: ignoring syscall rt_sigaction(...)
+src/sim/syscall_emul.cc:97: warn: ignoring syscall rt_sigprocmask(...)
+      (further warnings will be suppressed)
+src/sim/syscall_emul.cc:86: warn: ignoring syscall mprotect(...)
+src/sim/power_state.cc:105: warn: PowerState: Already in the requested power state, request ignored
+src/arch/arm/isa.cc:1421: warn: User mode does not have SPSR
+src/arch/arm/isa.cc:1421: warn: User mode does not have SPSR
+src/sim/syscall_emul.cc:86: warn: ignoring syscall set_robust_list(...)
+src/arch/arm/insts/pseudo.cc:174: warn: 	instruction 'bti' unimplemented
+src/sim/syscall_emul.cc:86: warn: ignoring syscall madvise(...)
+Exiting @ tick 347774869000 because user interrupt received
