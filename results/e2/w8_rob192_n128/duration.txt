@@ -1,1 +1,1 @@
-wall_seconds=94
+wall_seconds=68

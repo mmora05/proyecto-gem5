@@ -5,18 +5,18 @@ src/mem/dram_interface.cc:691: warn: DRAM device capacity (8192 Mbytes) does not
 src/base/statistics.hh:279: warn: One of the stats is a legacy stat. Legacy stat is a stat that does not belong to any statistics::Group. Legacy stat is deprecated.
 src/base/statistics.hh:279: warn: One of the stats is a legacy stat. Legacy stat is a stat that does not belong to any statistics::Group. Legacy stat is deprecated.
 src/base/remote_gdb.cc:418: warn: Sockets disabled, not accepting gdb connections
+src/mem/ruby/system/Sequencer.cc:750: warn: Replacement policy updates recently became the responsibility of SLICC state machines. Make sure to setMRU() near callbacks in .sm files!
 gem5 Simulator System.  https://www.gem5.org
 gem5 is copyrighted software; use the --copyright option for details.
 
 gem5 version 26.0.0.0
 gem5 compiled Nov 22 2026 04:47:47
-gem5 started Nov 25 2026 02:18:10
-gem5 executing on 00813fa84021, pid 1
-command line: /gem5-e5/MESI_Two_Level/gem5.opt -d /home/ana/proyecto-gem5/results/e5/MESI_Two_Level_pad_c4 /gem5-e5/MESI_Two_Level/configs/deprecated/example/se.py -n 4 --ruby --cpu-type=TimingSimpleCPU -c /home/ana/proyecto-gem5/bin/false_sharing -o '4 pad 100000'
+gem5 started Nov 25 2026 04:47:37
+gem5 executing on 32e8b246dbf0, pid 1
+command line: /gem5-e5/MESI_Two_Level/gem5.opt -d /home/mariano-m/Desktop/proyecto-gem5/results/e5/MESI_Two_Level_pad_c4 /gem5-e5/MESI_Two_Level/configs/deprecated/example/se.py -n 4 --ruby --cpu-type=TimingSimpleCPU -c /home/mariano-m/Desktop/proyecto-gem5/bin/false_sharing -o '4 pad 100000'
 
 info: Standard input is not a terminal, disabling listeners.
 **** REAL SIMULATION ****
-src/mem/ruby/system/Sequencer.cc:750: warn: Replacement policy updates recently became the responsibility of SLICC state machines. Make sure to setMRU() near callbacks in .sm files!
 src/sim/syscall_emul.cc:86: warn: ignoring syscall set_robust_list(...)
 src/sim/mem_state.cc:443: info: Increasing stack size by one page.
 src/arch/arm/insts/pseudo.cc:174: warn: 	instruction 'bti' unimplemented

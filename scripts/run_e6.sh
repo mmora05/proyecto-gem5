@@ -28,7 +28,6 @@ readonly -a E6_CASES=(
 exp_validate() {
     if (( DRY_RUN == 0 )); then
         require_file "$BIN_DIR/gemm_sve" || return
-        sudo -v || return
     fi
 }
 
@@ -83,7 +82,7 @@ exp_run_one() {
     fi
 
     log_info "[e6] Ejecutando $label"
-    if ! run_cmd_to_log "$out/gem5.log" sudo docker run --rm \
+    if ! run_cmd_to_log "$out/gem5.log" docker run --rm \
         --user "$(id -u):$(id -g)" \
         -v "$REPO_ROOT:$REPO_ROOT" -v "$out:$out" \
         -v "$BIN_DIR:$BIN_DIR:ro" -v "$E6_GEM5_DIR:/gem5-e5:ro" \

@@ -42,7 +42,7 @@
                 "app_path": "/proc",
                 "eventq_index": 0,
                 "host_paths": [
-                    "/home/ana/proyecto-gem5/results/e2/w4_rob32_n64/fs/proc"
+                    "/home/mariano-m/Desktop/proyecto-gem5/results/e2/w4_rob32_n64/fs/proc"
                 ]
             },
             {
@@ -53,7 +53,7 @@
                 "app_path": "/sys",
                 "eventq_index": 0,
                 "host_paths": [
-                    "/home/ana/proyecto-gem5/results/e2/w4_rob32_n64/fs/sys"
+                    "/home/mariano-m/Desktop/proyecto-gem5/results/e2/w4_rob32_n64/fs/sys"
                 ]
             },
             {
@@ -64,7 +64,7 @@
                 "app_path": "/tmp",
                 "eventq_index": 0,
                 "host_paths": [
-                    "/home/ana/proyecto-gem5/results/e2/w4_rob32_n64/fs/tmp"
+                    "/home/mariano-m/Desktop/proyecto-gem5/results/e2/w4_rob32_n64/fs/tmp"
                 ]
             }
         ],
@@ -2144,18 +2144,18 @@
                         "name": "workload",
                         "path": "system.cpu.workload",
                         "cmd": [
-                            "/home/ana/proyecto-gem5/bin/gemm_scalar",
+                            "/home/mariano-m/Desktop/proyecto-gem5/bin/gemm_scalar",
                             "64"
                         ],
-                        "cwd": "/home/ana/proyecto-gem5",
+                        "cwd": "/home/mariano-m/Desktop/proyecto-gem5",
                         "drivers": [],
                         "egid": 100,
                         "env": [],
                         "errout": "cerr",
                         "euid": 100,
                         "eventq_index": 0,
-                        "executable": "/home/ana/proyecto-gem5/bin/gemm_scalar",
-                        "gid": 124,
+                        "executable": "/home/mariano-m/Desktop/proyecto-gem5/bin/gemm_scalar",
+                        "gid": 1000,
                         "input": "cin",
                         "kvmInSE": false,
                         "maxStackSize": 67108864,

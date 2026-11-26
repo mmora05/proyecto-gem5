@@ -5,18 +5,18 @@ src/mem/dram_interface.cc:691: warn: DRAM device capacity (8192 Mbytes) does not
 src/base/statistics.hh:279: warn: One of the stats is a legacy stat. Legacy stat is a stat that does not belong to any statistics::Group. Legacy stat is deprecated.
 src/base/statistics.hh:279: warn: One of the stats is a legacy stat. Legacy stat is a stat that does not belong to any statistics::Group. Legacy stat is deprecated.
 src/base/remote_gdb.cc:418: warn: Sockets disabled, not accepting gdb connections
+src/mem/ruby/system/Sequencer.cc:750: warn: Replacement policy updates recently became the responsibility of SLICC state machines. Make sure to setMRU() near callbacks in .sm files!
 gem5 Simulator System.  https://www.gem5.org
 gem5 is copyrighted software; use the --copyright option for details.
 
 gem5 version 26.0.0.0
 gem5 compiled Nov 22 2026 04:47:47
-gem5 started Nov 25 2026 02:18:02
-gem5 executing on 943e14761ffe, pid 1
-command line: /gem5-e5/MESI_Two_Level/gem5.opt -d /home/ana/proyecto-gem5/results/e5/MESI_Two_Level_nopad_c2 /gem5-e5/MESI_Two_Level/configs/deprecated/example/se.py -n 2 --ruby --cpu-type=TimingSimpleCPU -c /home/ana/proyecto-gem5/bin/false_sharing -o '2 nopad 100000'
+gem5 started Nov 25 2026 04:47:31
+gem5 executing on 91d5902310f4, pid 1
+command line: /gem5-e5/MESI_Two_Level/gem5.opt -d /home/mariano-m/Desktop/proyecto-gem5/results/e5/MESI_Two_Level_nopad_c2 /gem5-e5/MESI_Two_Level/configs/deprecated/example/se.py -n 2 --ruby --cpu-type=TimingSimpleCPU -c /home/mariano-m/Desktop/proyecto-gem5/bin/false_sharing -o '2 nopad 100000'
 
 info: Standard input is not a terminal, disabling listeners.
 **** REAL SIMULATION ****
-src/mem/ruby/system/Sequencer.cc:750: warn: Replacement policy updates recently became the responsibility of SLICC state machines. Make sure to setMRU() near callbacks in .sm files!
 src/sim/syscall_emul.cc:86: warn: ignoring syscall set_robust_list(...)
 src/sim/mem_state.cc:443: info: Increasing stack size by one page.
 src/arch/arm/insts/pseudo.cc:174: warn: 	instruction 'bti' unimplemented
@@ -36,4 +36,4 @@ src/sim/syscall_emul.cc:86: warn: ignoring syscall madvise(...)
   hilo 1: direccion=0x4a91c8 linea_de_cache=0x12a47
   lineas de cache distintas: 1 de 2 hilos
 [false_sharing] hilos=2 layout=nopad iteraciones=100000 resultado=CORRECTO
-Exiting @ tick 2443495000 because exiting with last active thread context
+Exiting @ tick 2443494500 because exiting with last active thread context
