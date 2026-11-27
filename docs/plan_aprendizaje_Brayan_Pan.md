@@ -1,82 +1,45 @@
-# Plan de Aprendizaje y Diagnóstico de Competencias (AC1 & AC2)
+# Reflexión Crítica Individual (AC4)
 
 **Nombre del Integrante:** Brayan Roberto Pan Valenciano  
-**Rol Principal en el Equipo:** [Ej. Líder de E2 / Responsable de Integración]  
-**Fecha de Entrega:** [Fecha de la Semana 1]  
+**Rol:** Líder de los Experimentos E3 (vectorial SVE) y E4 (multiprocesador)
 
-> **Instrucciones de Entrega:** Este documento debe completarse de forma individual y posteriormente exportarse a formato PDF, manteniendo una extensión rigurosa de **1 a 2 páginas** por miembro como requisito de entrega para la Semana 1.
+## 1. Diagnóstico inicial frente al final
 
----
 
-## 1. Autoevaluación de Competencias (AC1)
+| Competencia | Inicio | Final | Evidencia del cambio |
+| :--- | :---: | :---: | :--- |
+| Docker | 1 | 2 | Validé y reproduje desde cero la guía del README; los scripts de E3 y E4 corrieron sobre la imagen. |
+| Fundamentos de gem5 | 1 | 2 | Leo `stats.txt` (bloque ROI) y `config.json`; cambio parámetros con `--param`. |
+| SVE / longitud vectorial | 1 | 2 | Confirmé la vectorización con `objdump`, el parámetro `sve_vl_se`, y expliqué el límite de VL 1024. |
+| OpenMP y medición multinúcleo | 1 | 2 | Medí speedup y fracción serial (Karp–Flatt y Amdahl) y detecté que `numCycles` de los núcleos dormidos no sirve como tiempo. |
+| Bash / Python (automatización) | 1 | 2 | Leo, ejecuto y ajusto los scripts de E3 y E4.
+| Git | 1 | 2 | Entiendo los parches, preparé PR y encontré el enlace de un commit; resolví el permiso de ejecución perdido. |
+| Coherencia / Ruby | 1 | 1 | Solo entendí por qué E5 necesita un gem5 por protocolo; no analicé sus resultados. |
 
-Complete la matriz de autoevaluación calificando su nivel actual en cada competencia según la escala:
-* **0 - Nulo:** No posee conocimientos ni experiencia previa en la herramienta o concepto.
-* **1 - Básico:** Posee nociones teóricas generales o conocimientos elementales.
-* **2 - Intermedio:** Capaz de operar la herramienta o aplicar el concepto con soporte o guías.
-* **3 - Avanzado:** Dominio autónomo y capacidad para resolver problemas complejos sin asistencia.
+## 2. Estado de las brechas prioritarias
 
-> **Requisito:** Cada nivel asignado debe ser justificado con un ejemplo, evidencia previa o antecedente concreto.
+1. **SVE en gem5 (E3): cerrada, pero tarde.** La meta era la semana 2; por el examen se completó en la semana 3.
+2. **Medición multinúcleo (E4): cerrada a tiempo** (semana 3), con un hallazgo propio: la fracción serial es un costo fijo de OpenMP de unos 42 000 ciclos, igual para N = 64 y N = 128.
+3. **Automatización e integración: parcialmente cerrada.** Los scripts funcionan con un comando y están integrados por PR. Gané la capacidad de verificar y usar los scripts.
 
-| # | Competencia / Área de Dominio | Nivel (0-3) | Justificación y Evidencia del Nivel |
-| :---: | :--- | :---: | :--- |
-| **1** | **Uso de Linux y entornos de contenedores (Docker)** | [ ] | *[Ejemplo o experiencia previa que justifica la nota]* |
-| **2** | **Compilación cruzada para arquitecturas ARM (AArch64)** | [ ] | *[Ejemplo o experiencia previa]* |
-| **3** | **Fundamentos de gem5 (Modo SE, objetos y comandos)** | [ ] | *[Ejemplo o experiencia previa]* |
-| **4** | **Arquitectura de procesadores en orden (MinorCPU) y fuera de orden (O3CPU)** | [ ] | *[Ejemplo o experiencia previa]* |
-| **5** | **Parámetros microarquitectónicos (ILP, anchos de emisión, ROB, IQ)** | [ ] | *[Ejemplo o experiencia previa]* |
-| **6** | **Extensiones Vectoriales (ARM SVE / SIMD y longitud vectorial VL)** | [ ] | *[Ejemplo o experiencia previa]* |
-| **7** | **Programación paralela de memoria compartida (OpenMP / pthreads)** | [ ] | *[Ejemplo o experiencia previa]* |
-| **8** | **Protocolos de coherencia de caché (MESI, MOESI) y jerarquía Ruby** | [ ] | *[Ejemplo o experiencia previa]* |
-| **9** | **Automatización y scripting en Bash para ejecuciones masivas** | [ ] | *[Ejemplo o experiencia previa]* |
-| **10** | **Procesamiento de datos y métricas en Python (`stats.txt` a CSV)** | [ ] | *[Ejemplo o experiencia previa]* |
-| **11** | **Control de versiones con Git (flujo de ramas, commits, PRs)** | [ ] | *[Ejemplo o experiencia previa]* |
+## 3. Eficacia de cada estrategia
 
----
+| Estrategia | Juicio | Evidencia (bitácora) |
+| :--- | :---: | :--- |
+| Trabajo colaborativo (Docker con Mariano) | Eficaz | El README funcionó para todo el grupo (semana 1). |
+| Reproducción desde cero / prueba y error | Eficaz | Garantizó que la guía sirviera sin ayuda (semana 1). |
+| Priorizar el examen y estudiar los experimentos | Parcial | Entendí qué medir, pero E3 se atrasó una semana (semana 2). |
+| Consulta a un asistente de IA | Parcial | Terminé E3 y E4 gracias al apoyo que me dió la IA para entender lo que se me pedía, sin embargo hubo ocaciones donde tuve problemas con ella.(semana 3). |
+| Inspección directa (desensamblado, `config.json`, `stats.txt`) | Muy eficaz | De aquí salieron los hallazgos que expliqué: speedup > carriles, puerto de 64 B de la L1D, `numCycles` (semana 3). |
+| Prueba pequeña antes del barrido | Eficaz | La prueba con N = 16 reveló el límite de la VL; en E5 evitó dañar resultados ajenos (semanas 3 y 4). |
+| Validación cruzada con E2 | Eficaz | El escalar reprodujo E2 con 0.000 % de diferencia: confirmó que E2, E3 y E4 son comparables (semana 3). |
 
-## 2. Priorización de Brechas de Aprendizaje (AC1)
+## 4. Análisis y qué haría distinto
 
-A partir del diagnóstico de la matriz anterior, identifique las **3 brechas prioritarias** que requiere cerrar con mayor urgencia para el desarrollo exitoso de sus responsabilidades en el proyecto.
+La estrategia más eficaz no fue la que más tiempo ahorró, sino la que me obligó a mirar los datos crudos. Aprendí más intentando explicar los resultados que no esperaba que ejecutando los scripts. En general el proyecto me pareció una experiencia interesante donde aprendí acerca de herramientas como GEM5 y de docker, cosas que de otro no hubiera usado y no hubiera notado lo beneficiosas que pueden ser al realizar trabajos y a entender el funcionamiento de un procesador.
 
-### Brecha Prioritaria 1
-* **Área / Competencia:** *[Ejemplo: Parsing y extracción de métricas de gem5 con Python]*
-* **Diagnóstico actual:** *[Ejemplo: Sé programar en Python, pero desconozco la estructura de bloques de la ROI en stats.txt]*
-* **Meta específica y medible:** *[Ejemplo: Construir el script parse_stats.py capaz de generar e1.csv en la Semana 1]*
-* **Estrategia preliminar:** *[Ejemplo: Estudiar la documentación de gem5 stats y hacer pruebas de caja negra con expresiones regulares]*
-* **Fecha límite de cumplimiento:** *[Fecha]*
+Ante la próxima tecnología nueva:
 
-### Brecha Prioritaria 2
-* **Área / Competencia:** *[Ejemplo: Configuración y análisis del núcleo superescalar O3CPU]*
-* **Diagnóstico actual:** *[Ejemplo: Conozco la teoría de ROB e IQ, pero no los nombres exactos de los parámetros en gem5]*
-* **Meta específica y medible:** *[Ejemplo: Ejecutar el barrido completo de E2 variando anchos y ROB para la Semana 2]*
-* **Estrategia preliminar:** *[Ejemplo: Revisar la fuente de O3CPU en el repositorio de gem5 y probar parámetros vía --param]*
-* **Fecha límite de cumplimiento:** *[Fecha]*
-
-### Brecha Prioritaria 3
-* **Área / Competencia:** *[Ejemplo: Compilación y autovectorización con ARM SVE]*
-* **Diagnóstico actual:** *[Ejemplo: Nunca he generado código assembly con flag -march=armv8-a+sve]*
-* **Meta específica y medible:** *[Ejemplo: Lograr que GCC autovectorice el bucle GEMM y validar su ejecución para la Semana 2]*
-* **Estrategia preliminar:** *[Ejemplo: Revisar las guías de optimización de Arm C Language Extensions (ACLE) y usar -fopt-info-vec]*
-* **Fecha límite de cumplimiento:** *[Fecha]*
-
----
-
-## 3. Ficha de Vigilancia Tecnológica (AC2)
-
-Investigue e identifique al menos **dos tecnologías emergentes, extensiones o herramientas de vanguardia** relacionadas con los temas de arquitectura del proyecto y documente su impacto esperado en su aprendizaje.
-
-### Tecnología Emergente 1: [Nombre de la Tecnología / Extensión]
-* **Descripción técnica:** *(¿Qué es y cuáles son sus características principales? Ej. ARM SVE2 / SME, RISC-V Vector Extension (RVV), etc.)*
-* **Relevancia e importancia:** *(¿Por qué representa el estado del arte o una innovación en la industria?)*
-* **Contribución a mi aprendizaje y al proyecto:** *(¿Cómo comprender este concepto mejora mi capacidad para resolver los experimentos del curso?)*
-* **Fuentes consultadas:**
-  1. *[Cita o enlace bibliográfico/técnico 1]*
-  2. *[Cita o enlace bibliográfico/técnico 2]*
-
-### Tecnología Emergente 2: [Nombre de la Tecnología / Herramienta]
-* **Descripción técnica:** *(¿Qué es y cuáles son sus características principales? Ej. Uso de Agentes de IA en co-diseño de Hardware/Software, simuladores alternativos como FireSim, etc.)*
-* **Relevancia e importancia:** *(¿Por qué representa el estado del arte o una innovación en la industria?)*
-* **Contribución a mi aprendizaje y al proyecto:** *(¿Cómo comprender este concepto mejora mi capacidad para resolver los experimentos del curso?)*
-* **Fuentes consultadas:**
-  1. *[Cita o enlace bibliográfico/técnico 1]*
-  2. *[Cita o enlace bibliográfico/técnico 2]*
+* **Probar el entorno de inmediato.** Probaría con un caso pequeño apenas empiece, en vez de dejarlo para cuando toca el experimento: el atraso de E3 y el problema de E5 vinieron de probar tarde.
+* **Usar la IA de otra forma.** Sería más cuidadoso al preguntar ciertas cosas, pues, muchas veces me dió respuestas incorrectas o confusas
+* **Poner metas intermedias.** Pondría hitos por semana, por ejemplo "prueba de humo de E3 hecha", y no solo la meta final del experimento. Así un atraso se detecta antes.
