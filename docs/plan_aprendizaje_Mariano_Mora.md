@@ -1,7 +1,7 @@
 # Plan de Aprendizaje y Diagnóstico de Competencias (AC1 & AC2)
 
-**Nombre del Integrante:** Mariano Andres Mora LEon  
-**Rol Principal en el Equipo:** [Ej. Líder de E2 / Responsable de Integración]  
+**Nombre del Integrante:** Mariano Andrés Mora León  
+**Rol Principal en el Equipo:** Líder de E1 y E2 / Responsable de Integración   
 **Fecha de Entrega:** Domingo 1 / 11 / 26  
 
 > **Instrucciones de Entrega:** Este documento debe completarse de forma individual y posteriormente exportarse a formato PDF, manteniendo una extensión rigurosa de **1 a 2 páginas** por miembro como requisito de entrega para la Semana 1.
