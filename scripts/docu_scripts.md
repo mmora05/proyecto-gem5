@@ -329,6 +329,105 @@ Amdahl ajustada), `efficiency_serial_fraction` y `l2_misses`.
 
 Variables: `E4_CORES` ("1 2 4 8"), `E4_WIDTH` (2), `E4_ROB` (192), `E4_TIMEOUT` (1800 s).
 
+## Experimento E5 (implementado)
+
+Compara `MESI_Two_Level` y `MOESI_CMP_directory` con Ruby en modo SE y `TimingSimpleCPU`, sobre `bin/false_sharing` y `bin/gemm_omp`. Barrido: 2 protocolos × núcleos {2, 4, 8} × caso {`nopad`, `pad`, `gemm_n128`} = **18 corridas**. Los casos `nopad`/`pad` usan 100.000 iteraciones por hilo; `gemm_n128` ejecuta `gemm_omp 128 <núcleos>`. A diferencia de E1–E4, los binarios `gem5.opt` y `se.py` se toman de los artefactos extraídos en `$HOME/gem5-e5/<protocolo>/` y se ejecutan en la imagen `ghcr.io/gem5/ubuntu-22.04_all-dependencies:v26-0`. La guía reproducible es [`guia_e5.md`](guia_e5.md).
+
+```bash
+# Barrido completo (18 corridas, CSV y gráfico)
+scripts/run_e5.sh
+
+# Equivalente a través del maestro
+scripts/run_all.sh e5
+
+# Humo: una sola configuración (guarda la corrida, pero no consolida CSV ni gráfico)
+scripts/run_all.sh e5 -j 1 --no-plot -o results/prueba-e5 -- \
+    --only MESI_Two_Level_nopad_c2
+
+# Reparsear las 18 corridas sin volver a simular
+scripts/run_all.sh e5 --no-plot -- --skip-run
+
+# Reutilizar un lote archivado de corridas
+E5_RUNS_DIR=results/e5/corridas.cfX99U \
+    scripts/run_all.sh e5 --no-plot -- --skip-run
+```
+
+Estructura generada:
+
+```text
+results/e5/
+├─ <protocolo>_<caso>_c<k>/       # 18 carpetas; p.ej. MESI_Two_Level_nopad_c2
+│  ├─ gem5.log                    # stdout+stderr del simulador y del benchmark
+│  ├─ stats.txt                   # bloque 0 = ROI, bloque 1 = volcado final
+│  └─ config.ini / config.json    # configuración efectiva de Ruby y del núcleo
+├─ e5.csv                         # 18 filas; protocolo,benchmark,nucleos,...
+└─ plots/
+   └─ e5_falso_compartido.png     # tráfico Ruby, invalidaciones y latencia
+```
+
+**Prerrequisitos.** Docker accesible (`DOCKER_USE_SUDO=1` si hace falta `sudo`), `bin/false_sharing` y `bin/gemm_omp` compilados en modo `cross` con `m5ops`, y `$HOME/gem5-e5/<protocolo>/gem5.opt` junto con `$HOME/gem5-e5/<protocolo>/configs/deprecated/example/se.py`. Los ZIP de la raíz (`gem5-MESI_Two_Level.zip` y `gem5-MOESI_CMP_directory.zip`) se extraen en esa ruta; `E5_GEM5_DIR` permite cambiarla. `parse_e5.py` usa sólo la biblioteca estándar de Python, pero `plot_e5_e6.py` necesita `matplotlib` (y el preflight del maestro también comprueba `pandas`).
+
+**Verificaciones automáticas.**
+
+* `exp_validate`: comprueba acceso a Docker antes de una ejecución real (en `--dry-run` se omite).
+* `exp_run_one`, por corrida: valida la etiqueta contra `E5_PROTOCOLS`, `E5_CORES` y los tres casos; exige `resultado=CORRECTO` en `gem5.log` y `End Simulation Statistics` en `stats.txt`.
+* `exp_collect`: con el barrido completo, ejecuta `parse_e5.py` sobre `E5_RUNS_DIR` (o `results/e5/`), escribe un CSV temporal y publica `results/e5/e5.csv` sólo si el parser termina bien. Con `--only` sólo valida la corrida individual y **no** genera el CSV.
+* `exp_plot`: ejecuta `plot_e5_e6.py e5 ...` y escribe `results/e5/plots/e5_falso_compartido.png`, salvo con `--no-plot`.
+* `main()`: `--skip-run` y `--clean` no se pueden combinar; una etiqueta `--only` desconocida devuelve el código `2`.
+
+**Columnas del CSV** (`results/e5/e5.csv`, 18 filas + encabezado): `protocolo`, `benchmark`, `nucleos`, `relleno`, `n_matriz`, `iteraciones_por_hilo`, `ticks_roi`, `tiempo_roi_us`, `mensajes_contabilizados_red_ruby`, `latencia_media_fallo_ruby_ciclos`, `muestras_latencia_fallo_ruby`, `invalidaciones_l1_desde_estado_estable`, `invalidaciones_l1_por_inv`, `invalidaciones_l1_por_fwd_getx`, `invalidaciones_l1_por_fwd_gets` y `ruta_stats`. El parser lee el bloque ROI, calcula el tiempo como `simTicks / simFreq`, suma los contadores `system.ruby.network.msg_count.*` y separa las invalidaciones L1 según el protocolo. A diferencia de E1–E4, E5 **no usa `parse_stats.py`** y no hay `scripts/metrics/e5.metrics` versionado.
+
+**Gráficos** (`results/e5/plots/`): `e5_falso_compartido.png`, una matriz 2×3 de barras por protocolo que compara `nopad` y `pad` para mensajes en la red Ruby, invalidaciones L1 desde estados estables y latencia media de fallo en ciclos.
+
+Variables: `E5_IMAGE` (default `ghcr.io/gem5/ubuntu-22.04_all-dependencies:v26-0`), `E5_GEM5_DIR` (default `$HOME/gem5-e5`), `E5_RUNS_DIR` (default `results/e5`), `E5_PROTOCOLS`, `E5_CORES`, `DOCKER_USE_SUDO` y `PLOT_FORMAT`. E5 no define timeout por corrida.
+
+## Experimento E6 (implementado)
+
+Integración final: GEMM SVE paralelo con Ruby y `O3CPU` bajo la restricción de costo $\le 32$. Las 10 configuraciones de `E6_CASES` usan siempre `N=128`, ROB 192 y timebuffer 16, con núcleos {2, 4, 8}, anchos {2, 4} y VL {128, 256, 512, 1024} bits. El costo se calcula como `núcleos × (ancho/2 + VL/128)`. A diferencia de E1–E5, E6 **no usa `parse_stats.py` ni `compute_cost()`**: `exp_collect()` ejecuta un bloque Python embebido en `run_e6.sh` que lee los `gem5.log`, `config.ini` y `stats.txt` de sus propias corridas y escribe `e6.csv`; **no depende de los CSV de E2–E5**.
+
+```bash
+# Barrido completo (10 corridas, CSV y gráfico)
+scripts/run_e6.sh
+
+# Equivalente a través del maestro
+scripts/run_all.sh e6
+
+# Una sola configuración (guarda la corrida, pero no consolida CSV ni gráfico)
+scripts/run_e6.sh --only mesi_c2_w2_vl512
+
+# Reparsear el lote completo sin volver a simular
+scripts/run_e6.sh --skip-run
+```
+
+Estructura generada:
+
+```text
+results/e6/
+├─ <etiqueta>/                    # 10 carpetas; p.ej. mesi_c2_w2_vl512
+│  ├─ gem5.log                    # resultado, VL y hilos solicitados
+│  ├─ stats.txt                   # bloque 0 = ROI, bloque 1 = volcado final
+│  └─ config.ini / config.json    # O3, ROB, timebuffers y sve_vl_se por núcleo
+├─ e6.csv                         # 10 filas; configuracion,protocolo,...,gflops
+└─ plots/
+   └─ e6_costo_rendimiento.png
+```
+
+**Prerrequisitos.** `bin/gemm_sve` compilado en modo `cross` con `m5ops`, Docker accesible y los mismos dos builds de E5 en `$HOME/gem5-e5/<protocolo>/` (`gem5.opt` y `configs/deprecated/example/se.py`). La imagen por defecto es `E6_IMAGE=ghcr.io/gem5/ubuntu-22.04_all-dependencies:v26-0`; `E6_GEM5_DIR` permite cambiar la raíz de los artefactos. Para graficar se necesita `matplotlib`; el generador del CSV usa sólo biblioteca estándar.
+
+**Verificaciones automáticas.**
+
+* `exp_validate`: exige `bin/gemm_sve` y acceso a Docker antes de una ejecución real.
+* `exp_run_one`, por corrida: valida la etiqueta contra el patrón `(mesi|moesi)_c[248]_w[24]_vl(128|256|512|1024)`, fija los siete campos de ancho, ROB 192, `forwardComSize=backComSize=16` y `sve_vl_se=VL/128` en **cada** CPU, y comprueba en `gem5.log` las líneas `resultado=CORRECTO`, `longitud vectorial SVE = <VL> bits` y `hilos solicitados = <cores>`, además de los dos bloques de `stats.txt`.
+* `exp_collect`: valida en `config.ini` el número de CPU O3, los parámetros anteriores y el controlador Ruby de cada protocolo; calcula el costo y GFLOP/s desde el bloque ROI (`simTicks / simFreq`) y publica `results/e6/e6.csv` de forma atómica sólo con el lote completo. Con `--only` o con un lote incompleto no se consolida el CSV.
+* `exp_plot`: ejecuta `plot_e5_e6.py e6 ...` y escribe `results/e6/plots/e6_costo_rendimiento.png`, salvo con `--no-plot`.
+* `main()`: `--skip-run` no se puede combinar con `--clean` ni con `--only`; una etiqueta desconocida devuelve el código `2`.
+
+**Columnas del CSV** (`results/e6/e6.csv`, 10 filas + encabezado): `configuracion`, `protocolo`, `nucleos`, `ancho`, `vl_bits`, `n`, `costo`, `tiempo_simulado_ms`, `gflops` y `gflops_por_costo`. Al terminar, el generador imprime la mejor configuración por menor tiempo y por mayor rendimiento/costo para los presupuestos 32 y 16. No hay `scripts/metrics/e6.metrics`: el esquema de columnas está escrito en `run_e6.sh`.
+
+**Gráficos** (`results/e6/plots/`): `e6_costo_rendimiento.png`, dos nubes de puntos frente al costo (tiempo simulado en ms y GFLOP/s por unidad de costo) con MESI/MOESI diferenciados y marcadores para las mejores opciones con costo $\le 32$ y $\le 16$.
+
+Variables: `E6_IMAGE`, `E6_GEM5_DIR` (default `$HOME/gem5-e5`), `E6_N` (128), `E6_ROB` (192), `E6_SLOTS` (16), `E6_WIDTHS`, `E6_CASES`, `DOCKER_USE_SUDO` y `PLOT_FORMAT`. E6 no define timeout por corrida.
+
 ## Requisitos e instalación de dependencias
 
 ### Primeros pasos
