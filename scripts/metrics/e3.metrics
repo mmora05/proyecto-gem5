@@ -1,0 +1,38 @@
+# e3.metrics - Columnas del CSV de E3 (sólo bloque ROI, índice 0).
+#
+# E3 compara gemm_scalar (-O2 -fno-tree-vectorize) contra gemm_sve (ACLE,
+# -O3 -march=armv8-a+sve) en el MISMO núcleo O3 (ancho 2, ROB 192), variando
+# sólo la longitud vectorial con system.cpu[0].isa[0].sve_vl_se.
+#
+# Nombres tomados de stats.txt reales de gem5 v26.0.0.0 (O3CPU, E2). Los
+# contadores que gem5 omite cuando valen 0 usan @zero. Las columnas derivadas
+# entre filas (speedup respecto al escalar del mismo N) NO van aquí: las agrega
+# parse_stats.py en modo --metadata-mode e3 (columnas speedup_*, inst_reduction).
+
+cycles=system.cpu.numCycles
+instructions=system.cpu.commitStats0.numInsts|system.cpu.thread_0.numInsts|simInsts
+ops=system.cpu.commitStats0.numOps|@zero
+ipc=system.cpu.ipc|@instructions/cycles
+cpi=system.cpu.cpi|@cycles/instructions
+sim_seconds=simSeconds
+
+# Mezcla de instrucciones confirmadas: muestra QUÉ cambió al vectorizar.
+# Escalar: fmul + fadd por elemento. SVE: fmad (SimdFloatMultAcc) por vector.
+float_add=system.cpu.commitStats0.committedInstType::FloatAdd|@zero
+float_mult=system.cpu.commitStats0.committedInstType::FloatMult|@zero
+simd_float_fma=system.cpu.commitStats0.committedInstType::SimdFloatMultAcc|@zero
+simd_pred_alu=system.cpu.commitStats0.committedInstType::SimdPredAlu|@zero
+int_alu=system.cpu.commitStats0.committedInstType::IntAlu|@zero
+mem_read=system.cpu.commitStats0.committedInstType::MemRead|@zero
+mem_write=system.cpu.commitStats0.committedInstType::MemWrite|@zero
+float_mem_read=system.cpu.commitStats0.committedInstType::FloatMemRead|@zero
+float_mem_write=system.cpu.commitStats0.committedInstType::FloatMemWrite|@zero
+simd_load=system.cpu.commitStats0.committedInstType::SimdUnitStrideLoad|@zero
+simd_mask_load=system.cpu.commitStats0.committedInstType::SimdUnitStrideMaskLoad|@zero
+simd_store=system.cpu.commitStats0.committedInstType::SimdUnitStrideStore|@zero
+simd_mask_store=system.cpu.commitStats0.committedInstType::SimdUnitStrideMaskStore|@zero
+
+# Memoria: la vectorización reduce instrucciones, no bytes movidos.
+l1d_accesses=system.cpu.dcache.overallAccesses::total|@zero
+l1d_miss_rate=system.cpu.dcache.overallMissRate::total|@zero
+l2_miss_rate=system.l2.overallMissRate::total|@zero

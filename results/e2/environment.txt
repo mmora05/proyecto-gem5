@@ -1,0 +1,23 @@
+# Entorno de ejecución de E2 (generado automáticamente)
+fecha=2026-11-24T19:59:21-06:00
+host=ana-Inspiron-3501
+gem5_version=v26.0.0.0-2-ge97d8fbfbe e97d8fbfbe4ff549b2c90183956f719ada856756
+gem5_mode=docker
+gem5_image=mmora05/gem5-env:latest
+gem5_bin=/opt/gem5/build/ARM/gem5.opt
+se_py=/opt/gem5/configs/deprecated/example/se.py
+binario=/home/ana/proyecto-gem5/bin/gemm_scalar
+barrido_anchos=1 2 4 8
+barrido_robs=32 64 192
+barrido_sizes=64 128
+parametros_anchos=fetchWidth decodeWidth renameWidth dispatchWidth issueWidth wbWidth commitWidth
+parametro_rob=numROBEntries
+mecanismo_parametros=-P/--param system.cpu[0].<param>=<valor>
+squashWidth=default(None, squash instantáneo; NO se varía)
+fijos_igual_que_e1=num-cpus=1 caches l2cache l1i=32KiB l1d=64KiB l2=2MiB cpu-clock=1GHz sys-clock=1GHz mem-size=2GiB
+fijos_o3=instQueues[0].numEntries=64 LQEntries=32 SQEntries=32 numPhysIntRegs=256 numPhysFloatRegs=256
+timebuffer_fijo=forwardComSize=16 backComSize=16 (default 5 provoca panic en W=1/2 con esta versión)
+timeout_por_corrida=900s (E2_TIMEOUT)
+roi_block_index=0
+python=3.12.3
+librerias=pandas=2.1.4 matplotlib=3.6.3

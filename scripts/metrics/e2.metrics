@@ -1,0 +1,37 @@
+# e2.metrics - Columnas del CSV de E2 (sólo bloque ROI, índice 0).
+#
+# Nombres verificados en stats.txt reales de gem5 v26.0.0.0 (imagen
+# mmora05/gem5-env:latest), O3CPU, N=16 y N=64/128 (E1). Los contadores que
+# gem5 OMITE cuando valen 0 usan @zero: no es un dato inventado (p.ej.
+# rename.ROBFullEvents no aparece cuando no hubo bloqueos por ROB lleno).
+# Las columnas con sufijo _proxy son derivadas: no son ocupación media directa,
+# sino indicadores de presión sobre el recurso (eventos de lleno o fracción de
+# ciclos bloqueados). Las derivadas usan '@expresion' (ver parse_stats.py).
+
+cycles=system.cpu.numCycles
+instructions=system.cpu.thread_0.numInsts|system.cpu.commitStats0.numInstsNotNOP|system.cpu.commitStats0.numInsts|simInsts
+ipc=system.cpu.ipc|@instructions/cycles
+cpi=system.cpu.cpi|@cycles/instructions
+branch_lookups=system.cpu.branchPred.lookups_0::total|system.cpu.fetchStats0.numBranches|@zero
+branch_mispredicts=system.cpu.commit.branchMispredicts|system.cpu.branchPred.mispredicted_0::total|system.cpu.iew.branchMispredicts|@zero
+branch_mispredict_rate=@branch_mispredicts/branch_lookups
+rob_full_events=system.cpu.rename.ROBFullEvents|@zero
+iq_full_events=system.cpu.rename.IQFullEvents|system.cpu.iew.iqFullEvents|@zero
+lq_full_events=system.cpu.rename.LQFullEvents|system.cpu.iew.lsqFullEvents|@zero
+sq_full_events=system.cpu.rename.SQFullEvents|@zero
+full_registers_events=system.cpu.rename.fullRegistersEvents|@zero
+rename_block_cycles=system.cpu.rename.status::Blocked|@zero
+rename_block_cycles_proxy_pct=@rename_block_cycles*100/cycles
+rename_unblocking_cycles=system.cpu.rename.status::Unblocking|@zero
+decode_blocked_cycles=system.cpu.decode.status::Blocked|@zero
+decode_blocked_proxy_pct=@decode_blocked_cycles*100/cycles
+issued_per_cycle=system.cpu.numIssuedDist::mean|@zero
+commit_bw_limited_cycles=system.cpu.commit.commitEligibleSamples|@zero
+commit_bw_limited_proxy_pct=@commit_bw_limited_cycles*100/cycles
+icache_stall_cycles=system.cpu.fetch.status::icacheWaitResponse|@zero
+icache_stall_proxy_pct=@icache_stall_cycles*100/cycles
+l1d_miss_rate=system.cpu.dcache.overallMissRate::total|@zero
+l2_miss_rate=system.l2.overallMissRate::total|@zero
+fu_busy_float_mult=system.cpu.statFuBusy::FloatMult|@zero
+rob_reads=system.cpu.rob.reads|@zero
+rob_writes=system.cpu.rob.writes|@zero

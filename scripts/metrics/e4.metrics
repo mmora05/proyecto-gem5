@@ -1,0 +1,53 @@
+# e4.metrics - Columnas del CSV de E4 (sólo bloque ROI, índice 0).
+#
+# E4 corre bin/gemm_omp con k hilos en k núcleos O3 (ancho 2, ROB 192),
+# k ∈ {1,2,4,8}. Con 1 núcleo gem5 nombra la CPU "system.cpu"; con varios,
+# "system.cpu0".."system.cpuK": cada columna de núcleo 0 acepta ambos nombres.
+#
+# TIEMPO: se usa cpu0.numCycles (hilo principal, activo toda la ROI).
+# NO usar numCycles de los demás núcleos: los que estaban suspendidos antes de
+# m5_reset_stats() no reinician bien ese contador (en E5 c4 dan 13.66 M ciclos
+# con una ROI de 11.73 M). parse_stats.py valida cycles contra sim_ticks.
+#
+# Las derivadas entre filas (speedup, eficiencia, fracción serial) las agrega
+# parse_stats.py en modo --metadata-mode e4.
+
+cycles=system.cpu0.numCycles|system.cpu.numCycles
+sim_ticks=simTicks
+sim_seconds=simSeconds
+instructions=simInsts
+ipc_total=@instructions/cycles
+
+# L2 compartida (caché clásica de se.py: una L2 para todos los núcleos).
+l2_accesses=system.l2.overallAccesses::total|@zero
+l2_misses=system.l2.overallMisses::total|@zero
+l2_miss_rate=system.l2.overallMissRate::total|@zero
+
+# Por núcleo: instrucciones confirmadas (reparto del trabajo) y fallos L1D.
+insts_cpu0=system.cpu0.commitStats0.numInsts|system.cpu.commitStats0.numInsts|@zero
+insts_cpu1=system.cpu1.commitStats0.numInsts|@zero
+insts_cpu2=system.cpu2.commitStats0.numInsts|@zero
+insts_cpu3=system.cpu3.commitStats0.numInsts|@zero
+insts_cpu4=system.cpu4.commitStats0.numInsts|@zero
+insts_cpu5=system.cpu5.commitStats0.numInsts|@zero
+insts_cpu6=system.cpu6.commitStats0.numInsts|@zero
+insts_cpu7=system.cpu7.commitStats0.numInsts|@zero
+l1d_misses_cpu0=system.cpu0.dcache.overallMisses::total|system.cpu.dcache.overallMisses::total|@zero
+l1d_misses_cpu1=system.cpu1.dcache.overallMisses::total|@zero
+l1d_misses_cpu2=system.cpu2.dcache.overallMisses::total|@zero
+l1d_misses_cpu3=system.cpu3.dcache.overallMisses::total|@zero
+l1d_misses_cpu4=system.cpu4.dcache.overallMisses::total|@zero
+l1d_misses_cpu5=system.cpu5.dcache.overallMisses::total|@zero
+l1d_misses_cpu6=system.cpu6.dcache.overallMisses::total|@zero
+l1d_misses_cpu7=system.cpu7.dcache.overallMisses::total|@zero
+l1d_accesses_cpu0=system.cpu0.dcache.overallAccesses::total|system.cpu.dcache.overallAccesses::total|@zero
+l1d_accesses_cpu1=system.cpu1.dcache.overallAccesses::total|@zero
+l1d_accesses_cpu2=system.cpu2.dcache.overallAccesses::total|@zero
+l1d_accesses_cpu3=system.cpu3.dcache.overallAccesses::total|@zero
+l1d_accesses_cpu4=system.cpu4.dcache.overallAccesses::total|@zero
+l1d_accesses_cpu5=system.cpu5.dcache.overallAccesses::total|@zero
+l1d_accesses_cpu6=system.cpu6.dcache.overallAccesses::total|@zero
+l1d_accesses_cpu7=system.cpu7.dcache.overallAccesses::total|@zero
+l1d_misses=@l1d_misses_cpu0+l1d_misses_cpu1+l1d_misses_cpu2+l1d_misses_cpu3+l1d_misses_cpu4+l1d_misses_cpu5+l1d_misses_cpu6+l1d_misses_cpu7
+l1d_accesses=@l1d_accesses_cpu0+l1d_accesses_cpu1+l1d_accesses_cpu2+l1d_accesses_cpu3+l1d_accesses_cpu4+l1d_accesses_cpu5+l1d_accesses_cpu6+l1d_accesses_cpu7
+l1d_miss_rate=@l1d_misses/l1d_accesses

@@ -1,0 +1,4 @@
+-# Dependencias de scripts/parse_stats.py (Python 3.8+)
+# Instalar con:  pip install -r scripts/requirements.txt
+pandas
+matplotlib
