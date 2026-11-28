@@ -1,11 +1,8 @@
 # Plan de Aprendizaje y Diagnóstico de Competencias (AC1 & AC2)
 
 **Nombre del Integrante:** Brayan Roberto Pan Valenciano  
-**Rol Principal en el Equipo:** [Ej. Líder de E2 / Responsable de Integración]  
-**Fecha de Entrega:** [Fecha de la Semana 1]  
-
-> **Instrucciones de Entrega:** Este documento debe completarse de forma individual y posteriormente exportarse a formato PDF, manteniendo una extensión rigurosa de **1 a 2 páginas** por miembro como requisito de entrega para la Semana 1.
-
+**Rol Principal en el Equipo:** Líder de los Experimentos E3 (vectorial SVE) y E4 (multiprocesador)  
+**Fecha de Entrega:** Semana 1
 ---
 
 ## 1. Autoevaluación de Competencias (AC1)
@@ -16,21 +13,20 @@ Complete la matriz de autoevaluación calificando su nivel actual en cada compet
 * **2 - Intermedio:** Capaz de operar la herramienta o aplicar el concepto con soporte o guías.
 * **3 - Avanzado:** Dominio autónomo y capacidad para resolver problemas complejos sin asistencia.
 
-> **Requisito:** Cada nivel asignado debe ser justificado con un ejemplo, evidencia previa o antecedente concreto.
 
 | # | Competencia / Área de Dominio | Nivel (0-3) | Justificación y Evidencia del Nivel |
 | :---: | :--- | :---: | :--- |
-| **1** | **Uso de Linux y entornos de contenedores (Docker)** | [ ] | *[Ejemplo o experiencia previa que justifica la nota]* |
-| **2** | **Compilación cruzada para arquitecturas ARM (AArch64)** | [ ] | *[Ejemplo o experiencia previa]* |
-| **3** | **Fundamentos de gem5 (Modo SE, objetos y comandos)** | [ ] | *[Ejemplo o experiencia previa]* |
-| **4** | **Arquitectura de procesadores en orden (MinorCPU) y fuera de orden (O3CPU)** | [ ] | *[Ejemplo o experiencia previa]* |
-| **5** | **Parámetros microarquitectónicos (ILP, anchos de emisión, ROB, IQ)** | [ ] | *[Ejemplo o experiencia previa]* |
-| **6** | **Extensiones Vectoriales (ARM SVE / SIMD y longitud vectorial VL)** | [ ] | *[Ejemplo o experiencia previa]* |
-| **7** | **Programación paralela de memoria compartida (OpenMP / pthreads)** | [ ] | *[Ejemplo o experiencia previa]* |
-| **8** | **Protocolos de coherencia de caché (MESI, MOESI) y jerarquía Ruby** | [ ] | *[Ejemplo o experiencia previa]* |
-| **9** | **Automatización y scripting en Bash para ejecuciones masivas** | [ ] | *[Ejemplo o experiencia previa]* |
-| **10** | **Procesamiento de datos y métricas en Python (`stats.txt` a CSV)** | [ ] | *[Ejemplo o experiencia previa]* |
-| **11** | **Control de versiones con Git (flujo de ramas, commits, PRs)** | [ ] | *[Ejemplo o experiencia previa]* |
+| **1** | **Uso de Linux y entornos de contenedores (Docker)** | 1 | Uso la terminal de Ubuntu y comandos básicos, pero no había trabajado con contenedores ni sabía cómo un script lanza gem5 dentro de Docker. |
+| **2** | **Compilación cruzada para arquitecturas ARM (AArch64)** | 1 | Compilo programas en C nativos con `gcc`, pero nunca había usado `aarch64-linux-gnu-gcc` ni inspeccionado un binario AArch64 con `objdump`. |
+| **3** | **Fundamentos de gem5 (Modo SE, objetos y comandos)** | 1 | Conozco el propósito del simulador, pero no sé leer `stats.txt` ni `config.json`, ni cómo se cambia un parámetro con `--param`. |
+| **4** | **Arquitectura de procesadores en orden (MinorCPU) y fuera de orden (O3CPU)** | 2 | Entiendo la teoría de *pipelines* y de ejecución fuera de orden vista en clase, pero no he configurado estos modelos en gem5. |
+| **5** | **Parámetros microarquitectónicos (ILP, anchos de emisión, ROB, IQ)** | 2 | Conozco el papel del ROB y del ancho de emisión en el ILP, pero no los nombres de esos parámetros en O3CPU. |
+| **6** | **Extensiones Vectoriales (ARM SVE / SIMD y longitud vectorial VL)** | 1 | Conozco la idea de SIMD, pero nunca he leído código con intrínsecos ACLE ni sé comprobar que un programa usa SVE o cambiar la VL en gem5. |
+| **7** | **Programación paralela de memoria compartida (OpenMP / pthreads)** | 1 | Conozco `#pragma omp parallel for`, pero no sé medir *speedup* en un sistema simulado ni si OpenMP funciona en el modo SE de gem5. |
+| **8** | **Protocolos de coherencia de caché (MESI, MOESI) y jerarquía Ruby** | 1 | Conozco los estados de MESI por la teoría, pero no sé cómo gem5 elige el protocolo ni por qué requiere compilaciones distintas. |
+| **9** | **Automatización y scripting en Bash para ejecuciones masivas** | 1 | Ejecuto scripts existentes, pero no he escrito barridos de parámetros que verifiquen cada corrida automáticamente. |
+| **10** | **Procesamiento de datos y métricas en Python (`stats.txt` a CSV)** | 1 | Programo en Python, pero no conozco la estructura de bloques de la ROI en `stats.txt` ni he generado gráficos para un informe. |
+| **11** | **Control de versiones con Git (flujo de ramas, commits, PRs)** | 1 | Uso `add`, `commit` y `push`, pero no he trabajado con parches ni he preparado un *pull request* para revisión. |
 
 ---
 
@@ -39,25 +35,25 @@ Complete la matriz de autoevaluación calificando su nivel actual en cada compet
 A partir del diagnóstico de la matriz anterior, identifique las **3 brechas prioritarias** que requiere cerrar con mayor urgencia para el desarrollo exitoso de sus responsabilidades en el proyecto.
 
 ### Brecha Prioritaria 1
-* **Área / Competencia:** *[Ejemplo: Parsing y extracción de métricas de gem5 con Python]*
-* **Diagnóstico actual:** *[Ejemplo: Sé programar en Python, pero desconozco la estructura de bloques de la ROI en stats.txt]*
-* **Meta específica y medible:** *[Ejemplo: Construir el script parse_stats.py capaz de generar e1.csv en la Semana 1]*
-* **Estrategia preliminar:** *[Ejemplo: Estudiar la documentación de gem5 stats y hacer pruebas de caja negra con expresiones regulares]*
-* **Fecha límite de cumplimiento:** *[Fecha]*
+* **Área / Competencia:** Extensiones vectoriales SVE en gem5 (competencias 3 y 6).
+* **Diagnóstico actual:** No sé verificar que `gemm_sve` use instrucciones SVE, ni cuál es el parámetro de gem5 que fija la longitud vectorial, ni cómo medir el *speedup* frente al código escalar.
+* **Meta específica y medible:** Ejecutar el barrido completo de E3 (escalar y SVE con VL de 128 a 1024 bits, N = 64 y 128) con `resultado=CORRECTO` en todas las corridas, confirmar la vectorización por desensamblado y producir el gráfico de *speedup* frente a VL.
+* **Estrategia preliminar:** Revisar el desensamblado con `aarch64-linux-gnu-objdump`, leer la guía ACLE de Arm y el artículo de Stephens et al. (2017), confirmar el nombre del parámetro en `config.json` y hacer una prueba con N = 16 antes del barrido.
+* **Fecha límite de cumplimiento:** Fin de la Semana 2 (avance con gráficos de E1–E3).
 
 ### Brecha Prioritaria 2
-* **Área / Competencia:** *[Ejemplo: Configuración y análisis del núcleo superescalar O3CPU]*
-* **Diagnóstico actual:** *[Ejemplo: Conozco la teoría de ROB e IQ, pero no los nombres exactos de los parámetros en gem5]*
-* **Meta específica y medible:** *[Ejemplo: Ejecutar el barrido completo de E2 variando anchos y ROB para la Semana 2]*
-* **Estrategia preliminar:** *[Ejemplo: Revisar la fuente de O3CPU en el repositorio de gem5 y probar parámetros vía --param]*
-* **Fecha límite de cumplimiento:** *[Fecha]*
+* **Área / Competencia:** Medición de rendimiento en multiprocesadores (competencias 3 y 7).
+* **Diagnóstico actual:** No sé si OpenMP funciona en el modo SE de gem5, qué estadística representa el tiempo paralelo, ni cómo estimar la fracción serial con la ley de Amdahl.
+* **Meta específica y medible:** Ejecutar E4 con 1, 2, 4 y 8 núcleos O3 de ancho 2 para N = 64 y 128, comprobar que todos los núcleos trabajan y calcular *speedup*, eficiencia y fracción serial para ambos tamaños.
+* **Estrategia preliminar:** Leer Hill y Marty (2008) y el capítulo 5 de Hennessy y Patterson, y revisar las estadísticas por núcleo de corridas multinúcleo existentes antes de escribir el script.
+* **Fecha límite de cumplimiento:** Fin de la Semana 3.
 
 ### Brecha Prioritaria 3
-* **Área / Competencia:** *[Ejemplo: Compilación y autovectorización con ARM SVE]*
-* **Diagnóstico actual:** *[Ejemplo: Nunca he generado código assembly con flag -march=armv8-a+sve]*
-* **Meta específica y medible:** *[Ejemplo: Lograr que GCC autovectorice el bucle GEMM y validar su ejecución para la Semana 2]*
-* **Estrategia preliminar:** *[Ejemplo: Revisar las guías de optimización de Arm C Language Extensions (ACLE) y usar -fopt-info-vec]*
-* **Fecha límite de cumplimiento:** *[Fecha]*
+* **Área / Competencia:** Automatización de experimentos e integración en Git (competencias 9, 10 y 11).
+* **Diagnóstico actual:** No he escrito scripts que lancen barridos y verifiquen cada corrida, ni he extendido un parser de métricas, ni he preparado un *pull request* para revisión.
+* **Meta específica y medible:** Dejar `run_e3.sh` y `run_e4.sh` ejecutables con un solo comando, generando CSV y gráficos, e integrarlos a `develop` mediante *pull requests* revisados por el grupo.
+* **Estrategia preliminar:** Tomar como modelo los scripts ya funcionales del grupo (E1 y E2), consultar dudas de Bash, Python y Git, y verificar cada cambio con una corrida de prueba.
+* **Fecha límite de cumplimiento:** Fin de la Semana 3.
 
 ---
 
@@ -65,18 +61,18 @@ A partir del diagnóstico de la matriz anterior, identifique las **3 brechas pri
 
 Investigue e identifique al menos **dos tecnologías emergentes, extensiones o herramientas de vanguardia** relacionadas con los temas de arquitectura del proyecto y documente su impacto esperado en su aprendizaje.
 
-### Tecnología Emergente 1: [Nombre de la Tecnología / Extensión]
-* **Descripción técnica:** *(¿Qué es y cuáles son sus características principales? Ej. ARM SVE2 / SME, RISC-V Vector Extension (RVV), etc.)*
-* **Relevancia e importancia:** *(¿Por qué representa el estado del arte o una innovación en la industria?)*
-* **Contribución a mi aprendizaje y al proyecto:** *(¿Cómo comprender este concepto mejora mi capacidad para resolver los experimentos del curso?)*
+### Tecnología Emergente 1: RISC-V Vector Extension (RVV 1.0)
+* **Descripción técnica:** Es la extensión vectorial estándar de la ISA abierta RISC-V. Igual que SVE, es agnóstica a la longitud vectorial: cada implementación fija el tamaño de sus registros (VLEN) y el mismo binario corre en procesadores con distinta VLEN. Define 32 registros vectoriales y permite agruparlos para operar sobre vectores más largos.
+* **Relevancia e importancia:** Es la principal alternativa abierta a SVE para cómputo vectorial. Ya existen procesadores de código abierto que la implementan, como Ara (ETH Zúrich), lo que permite estudiar y modificar diseños vectoriales completos sin licencias.
+* **Contribución a mi aprendizaje y al proyecto:** El experimento E3 se basa en la misma idea: un solo binario `gemm_sve` que se ejecuta con VL de 128 a 1024 bits. Comparar RVV con SVE me ayuda a explicar por qué el diseño agnóstico a la VL permite barrer ese parámetro sin recompilar, y a ubicar los resultados de E3 frente a otras arquitecturas vectoriales.
 * **Fuentes consultadas:**
-  1. *[Cita o enlace bibliográfico/técnico 1]*
-  2. *[Cita o enlace bibliográfico/técnico 2]*
+  1. RISC-V International. *"V" Standard Extension for Vector Operations, Version 1.0*. https://docs.riscv.org/reference/isa/unpriv/v-st-ext.html
+  2. Perotti, M., Cavalcante, M. et al. (2022). *A "New Ara" for Vector Computing: An Open Source Highly Efficient RISC-V V 1.0 Vector Processor Design*. arXiv:2210.08882.
 
-### Tecnología Emergente 2: [Nombre de la Tecnología / Herramienta]
-* **Descripción técnica:** *(¿Qué es y cuáles son sus características principales? Ej. Uso de Agentes de IA en co-diseño de Hardware/Software, simuladores alternativos como FireSim, etc.)*
-* **Relevancia e importancia:** *(¿Por qué representa el estado del arte o una innovación en la industria?)*
-* **Contribución a mi aprendizaje y al proyecto:** *(¿Cómo comprender este concepto mejora mi capacidad para resolver los experimentos del curso?)*
+### Tecnología Emergente 2: Modelos de lenguaje aplicados al diseño de hardware
+* **Descripción técnica:** Son modelos de lenguaje que asisten en tareas del diseño de chips expresadas en lenguaje natural o en código: responder dudas de ingeniería, generar scripts para herramientas de diseño y analizar reportes de errores. NVIDIA, por ejemplo, adaptó modelos de propósito general con documentación y código internos de diseño de chips (proyecto ChipNeMo).
+* **Relevancia e importancia:** La industria la está adoptando para reducir el tiempo de tareas repetitivas de ingeniería. Al mismo tiempo, los resultados de ChipNeMo muestran que todavía hay distancia entre lo que produce el modelo y el resultado ideal, por lo que la verificación humana sigue siendo necesaria.
+* **Contribución a mi aprendizaje y al proyecto:** Generar y ajustar scripts para herramientas de simulación es justamente el tipo de tarea de E3 y E4. Conocer los límites de estas herramientas me prepara para verificar cualquier script o resultado con simulaciones propias, comprobaciones automáticas y comparación con resultados previos, como exige el instructivo.
 * **Fuentes consultadas:**
-  1. *[Cita o enlace bibliográfico/técnico 1]*
-  2. *[Cita o enlace bibliográfico/técnico 2]*
+  1. Liu, M. et al. (2023). *ChipNeMo: Domain-Adapted LLMs for Chip Design*. arXiv:2311.00176.
+  2. NVIDIA Research. *ChipNeMo: Domain-Adapted LLMs for Chip Design*. https://research.nvidia.com/publication/2023-10_chipnemo-domain-adapted-llms-chip-design
