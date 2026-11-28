@@ -154,12 +154,11 @@
     * Las pruebas las dirigí a una carpeta aparte (`results/prueba-e5`). Además, no subí al repositorio los zips de los simuladores ni la carpeta `m5out/`.
 * **Tiempo invertido:** 8 horas.
 ### 2. Resultados y Evidencia
-* **Resultado obtenido:** [COMPLETAR]
-* **Evidencia verificable:** [COMPLETAR: secciones del informe, enlace al video, commits.]
+* **Resultado obtenido:** Complete mi parte del reporte y video. Logré correr todos los experimentos sin presentar porblemas. 
+* **Evidencia verificable:** Enlace de video que está en el reporte y reporte en sí
 ### 3. Reflexión sobre la Estrategia
-* **¿Funcionó la estrategia elegida?:** [COMPLETAR]
+* **¿Funcionó la estrategia elegida?:** Si
 * **Ajustes para futuros proyectos:**
     * Probar el entorno de cada experimento con un caso pequeño apenas empieza el proyecto, no al final.
     * Leer la guía de un compañero antes de ejecutar su script.
     * Usar la IA para avanzar más rápido, pero cerrar cada sesión verificando y explicando con mis propias palabras lo que produjo.
-    * [COMPLETAR con tus propias lecciones.]
