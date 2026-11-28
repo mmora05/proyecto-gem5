@@ -21,11 +21,10 @@ Escala: 0 Nulo · 1 Básico · 2 Intermedio · 3 Avanzado.
 | 10 | Python: `stats.txt` a CSV | 2 | 3 | +1 | Generé `e5.csv`, `e6.csv` y gráficos (S3) |
 | 11 | Git (ramas, commits, PRs) | 2 | 3 | +1 | Ramas `Docu_Ana`, `Desarrollo_E5` y `feat/E6` (PR #46 y #51); `git stash` (S1, S3) |
  
-**Lectura global:** Avancé más en coherencia (+2), porque la lideré, y en Docker, compilación, gem5, Bash, Python y Git (+1). No avancé en las competencias 4 a 7 porque otros integrantes lideraron E1 a E4, así que mi nivel inicial de 2 en esas áreas quedó sin verificar. De mis 3 brechas, las 2 y 3 quedaron cerradas; la 1 solo parcialmente: dejé de partir de cero con Docker, pero usé artefactos de Actions en vez de construir mi propia imagen, y la meta del PR de `Docu_Ana` no se cumplió como la planteé: la rama tiene 23 commits, pero no tiene un PR abierto.
- 
+**Lectura global:** Avancé más en coherencia (+2), porque la lideré, y en Docker, compilación, gem5, Bash, Python y Git (+1). No avancé en las competencias 4 a 7 porque otros integrantes lideraron E1 a E4, así que mi nivel inicial de 2 en esas áreas quedó sin verificar. De mis 3 branchs, las 2 y 3 quedaron cerradas; la 1 solo parcialmente: dejé de partir de cero con Docker, pero usé artefactos de Actions en vez de construir mi propia imagen, y la meta del PR de `Docu_Ana` la cumplí tras terminar de editar este documento.
 ## 2. Evaluación de cada estrategia
  
-| Estrategia (tipo) | Brecha | Qué hice (semana, horas) | Evidencia | Veredicto | Por qué / qué cambié |
+| Estrategia (tipo) | Branch | Qué hice (semana, horas) | Evidencia | Veredicto | Por qué / qué cambié |
 | :-- | :-: | :-- | :-- | :-: | :-- |
 | Prueba y error | 1 | Corrí `setup_m5.sh` dentro de Docker (S1, parte de 7 h) | Bitácora S1 | Parcial | Llegué a la causa (`sudo` como `root`), pero perdí tiempo; desde entonces leo `benchmarks.md` antes de ejecutar |
 | Consulta a pares | 1 | Pregunté al autor del código por el error de `third_party` (S1) | Bitácora S1 | Eficaz | Una consulta resolvió lo que la prueba y error no pudo |
@@ -38,7 +37,7 @@ Escala: 0 Nulo · 1 Básico · 2 Intermedio · 3 Avanzado.
  
 - **Expectativa vs. realidad:** Esperaba que lo difícil fuera interpretar la coherencia, y lo realmente difícil fue el entorno: Docker, permisos y compilar gem5 con los protocolos Ruby. Me bloqueé unas 3 horas con la compilación local y lo resolví cambiando de estrategia, no insistiendo.
 - **Qué explica lo que funcionó y lo que no:** Las estrategias eficaces (consultar, usar Actions) delegaron el trabajo pesado o el conocimiento a quien o a lo que ya lo tenía resuelto, mientras que las ineficaces dependían de mi equipo o de insistir a ciegas. Tras la S2 me propuse preparar el entorno de E5 desde el inicio y solo lo cumplí en parte: aun así perdí 3 horas con la compilación local.
-- **Vigilancia tecnológica (AC2):** CI/CD con Actions sí influyó como había previsto: fue lo que resolvió mi brecha de compilación. Arm SME no influyó en mis experimentos ni en mis secciones del informe, y mi ficha afirmaba que me ayudaría a argumentar el efecto de la VL; esa contribución quedó sin comprobar.
+- **Vigilancia tecnológica (AC2):** CI/CD con Actions sí influyó como había previsto: fue lo que resolvió mi branch de compilación. Arm SME no influyó en mis experimentos ni en mis secciones del informe, y mi ficha afirmaba que me ayudaría a argumentar el efecto de la VL; esa contribución quedó sin comprobar.
 ## 4. Mejoras transferibles
  
 1. Si una herramienta exige compilaciones largas o varias variantes, entonces las lanzo en CI desde el día 1 y limito la prueba local a 30 minutos.
