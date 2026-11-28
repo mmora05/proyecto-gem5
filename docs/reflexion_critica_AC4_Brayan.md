@@ -42,7 +42,7 @@ Escala: 0 Nulo · 1 Básico · 2 Intermedio · 3 Avanzado.
 ## 4. Mejoras transferibles
 
 1. Si una herramienta necesita un entorno especial, entonces el día 1 corro un caso mínimo de cada experimento.
-2. Al escribir scripts me gustaría entender los comandos de fuentes no de IA, buscar por cuenta propia me ayudaría a profundizar aún más.
+2. Al escribir scripts me gustaría entender los comandos de fuentes e internet y no de IA, buscar por cuenta propia me ayudaría a profundizar aún más.
 3. Si una meta tiene fecha, entonces fijo una prueba de humo a mitad de semana para detectar atrasos.
 
 ## 5. Aporte a los 2 minutos del video
