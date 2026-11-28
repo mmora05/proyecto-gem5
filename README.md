@@ -7,7 +7,7 @@ Este repositorio contiene la infraestructura de simulación, scripts de ejecuci�
 ## Estrategia de Trabajo y Bitácoras
 
 * **Desarrollo Técnico (Grupal):** Coordinación mediante el tablero de tareas y los scripts integrados en este repositorio.
-* **Aprendizaje Continuo (Individual):** Cada integrante del grupo mantiene su propia bitácora individual dentro de la carpeta `docs/bitacoras/` (evaluación AC1–AC4).
+* **Aprendizaje Continuo (Individual):** Cada integrante del grupo mantiene su propia bitácora individual dentro de la carpeta `docs/` (evaluación AC1–AC4).
 
 ---
 
@@ -501,7 +501,6 @@ Una corrida terminó bien si el script devuelve `0`, el `gem5.log` contiene `res
 ---
 
 ## Integrantes del Grupo
-* **Estudiante 1** - *Líder de Experimento 2*
-* **Estudiante 2** - *Líder de Experimento 3*
-* **Estudiante 3** - *Líder de Experimento 4*
-* **Estudiante 4** - *Líder de Experimento 5*
+* **Ana Cristina Fallas Quirós** - *Líder de Experimentos 5 y 6*
+* **Mariano Andrés Mora León** - *Líder de Experimentos 1 y 2*
+* **Brayan Roberto Pan Valenciano** - *Líder de Experimentos 3 y 4*

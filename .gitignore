@@ -48,4 +48,5 @@ bin-native/
 bin-qemu/
 
 # m5ops.h y libm5.a copiados/compilados desde la imagen (los crea scripts/setup_m5.sh)
-third_party/
+third_party/.venv/
+.venv/
