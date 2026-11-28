@@ -15,32 +15,115 @@ Este repositorio contiene la infraestructura de simulación, scripts de ejecuci�
 
 ```text
 proyecto-gem5/
-├── Dockerfile                  # Definición del entorno estandarizado Ubuntu 22.04 + gem5 + AArch64 GCC
-├── README.md                   # Documentación general y guía de reproducción
-├── configs/                    # Scripts de configuración Python para gem5
-│   └── deprecated/             # Scripts estándar de emulación (se.py, etc.)
-├── docs/                       # Documentación del proyecto y bitácoras de aprendizaje
-│   ├── AC1_plan_aprendizaje.md # Entregable de diagnóstico individual (Semana 1)
-│   ├── bitacora_plantilla.md   # Plantilla base para bitácoras individuales
-│   └── bitacoras/              # Carpetas individuales (ej. bitacora_integrante1.md)
-├── report/                     # Documento final en formato IEEE y gráficos
-├── results/                    # Salidas de simulaciones (m5out) y archivos CSV extraídos
-│   ├── e1/                     # Resultados del Experimento 1 (Línea Base)
-│   ├── e2/                     # Resultados del Experimento 2 (Superescalar)
-│   ├── e3/                     # Resultados del Experimento 3 (Vectorial SVE)
-│   ├── e4/                     # Resultados del Experimento 4 (Multiprocesador)
-│   ├── e5/                     # Resultados del Experimento 5 (Coherencia)
-│   └── e6/                     # Resultados del Experimento 6 (Exploración de Costo)
-├── scripts/                    # Scripts de automatización en Bash y Python
-│   ├── parse_stats.py          # Extractor de métricas desde stats.txt hacia CSV
-│   ├── run_e1.sh               # Ejecución automatizada del Experimento 1
-│   └── run_e6.sh               # Ejecución de la matriz de exploración
-└── src/                        # Códigos fuente C/C++ y ejecutables estáticos ARM
-    ├── false_sharing.c         # Benchmark para análisis de falso compartido (E5)
-    ├── gemm_omp.c              # GEMM paralelo para multiprocesadores (E4)
-    ├── gemm_scalar.c           # GEMM escalar delimitado con ROI (E1, E2)
-    ├── gemm_sve.c              # GEMM optimizado con intrucciones vectoriales SVE (E3)
-    └── hola.c                  # Test de verificación del entorno
+├── .gitignore                               # Reglas para ignorar m5out, builds y binarios generados
+├── Dockerfile                               # Definición del entorno Ubuntu 22.04 + gem5 + AArch64 GCC
+├── README.md                                # Documentación general y guía de reproducción
+├── gem5-MESI_Two_Level.zip                  # Artefacto de gem5 con Ruby MESI para E5/E6
+├── gem5-MOESI_CMP_directory.zip             # Artefacto de gem5 con Ruby MOESI para E5/E6
+├── bin/                                     # Binarios AArch64 con m5ops usados por los experimentos
+│   ├── false_sharing                        # Microbenchmark de falso compartido para E5
+│   ├── gemm_omp                             # GEMM paralelo (OpenMP/pthreads) para E4
+│   ├── gemm_scalar                          # GEMM escalar de línea base para E1-E3
+│   └── gemm_sve                             # GEMM vectorizado con SVE para E3
+├── bin-native/                              # Binarios de validación x86 con ASan/UBSan (sin SVE)
+│   ├── false_sharing                        # Validación nativa de falso compartido
+│   ├── gemm_omp                             # Validación nativa de GEMM paralelo
+│   └── gemm_scalar                          # Validación nativa de GEMM escalar
+├── bin-qemu/                                # Binarios AArch64 sin m5ops para validación con QEMU
+│   ├── false_sharing                        # Validación QEMU de falso compartido
+│   ├── gemm_omp                             # Validación QEMU de GEMM paralelo
+│   ├── gemm_scalar                          # Validación QEMU de GEMM escalar
+│   └── gemm_sve                             # Validación QEMU de GEMM vectorizado
+├── configs/                                 # Documentación de configuraciones; se.py se toma de la imagen
+│   └── docu_configs.md                      # Guía de parámetros de se.py y topologías gem5
+├── docs/                                    # Bitácoras, planes, reflexiones y documentación interna
+│   ├── bitacora_Ana_Fallas.md               # Bitácora AC3 de Ana
+│   ├── bitacora_Brayan_Pan.md               # Bitácora AC3 de Brayan
+│   ├── bitacora_Gustavo_Padilla.md          # Bitácora AC3 de Gustavo
+│   ├── bitacora_Mariano_Mora.md             # Bitácora AC3 de Mariano
+│   ├── docu_docs.md                         # Descripción del directorio de documentación
+│   ├── git_workflow.md                      # Estrategia de ramas y convenciones de commits
+│   ├── guion_video.md                       # Guion del video final de conclusiones
+│   ├── plan_aprendizaje_Ana_Fallas.md       # Plan AC1/AC2 de Ana
+│   ├── plan_aprendizaje_Brayan_Pan.md       # Plan AC1/AC2 de Brayan
+│   ├── plan_aprendizaje_Gustavo_Padilla.md  # Plan AC1/AC2 de Gustavo
+│   ├── plan_aprendizaje_Mariano_Mora.md     # Plan AC1/AC2 de Mariano
+│   ├── reflexion_critica_AC4_Ana.md         # Reflexión final AC4 de Ana
+│   ├── reflexion_critica_AC4_Mariano.md     # Reflexión final AC4 de Mariano
+│   └── evidencias/                          # Logs de evidencia de los issues del repositorio
+│       ├── issue-12.txt                     # Evidencias de ejecución nativa y gem5
+│       ├── issue-13.txt                     # Evidencias de libm5.a AArch64
+│       └── issue-14.txt                     # Evidencias de alineación y falso compartido
+├── report/                                  # Documentación del informe IEEE; fuentes no versionadas
+│   └── docu_report.md                       # Descripción del informe técnico y sus entregables
+├── results/                                 # CSV, análisis y salidas crudas de gem5 por experimento
+│   ├── docu_results.md                      # Descripción del directorio de resultados
+│   ├── e1/                                  # 6 corridas de línea base, e1.csv y análisis
+│   ├── e2/                                  # 24 corridas de ancho/ROB, e2.csv y análisis
+│   ├── e3/                                  # 10 corridas escalar/SVE, e3.csv y análisis
+│   ├── e4/                                  # 8 corridas multiprocesador, e4.csv y análisis
+│   ├── e5/                                  # 18 corridas MESI/MOESI, e5.csv y gráficos
+│   ├── e6/                                  # 10 corridas de costo, e6.csv y gráficos
+│   ├── ev12/                                # Corridas iniciales de gemm_scalar/omp y false_sharing
+│   ├── ev14/                                # Corridas de contadores con pad y sin pad
+│   ├── prueba-e5/                           # Corrida de prueba del flujo de E5
+│   └── test/                                # Corrida suelta de verificación de gem5
+├── scripts/                                 # Automatización de E1-E6, parsing de métricas y gráficos
+│   ├── build.sh                             # Compila y valida los benchmarks en native/qemu/cross
+│   ├── docu_scripts.md                      # Documentación del arnés de scripts
+│   ├── env.sh                               # Entorno común y atajo g5 para gem5 en Docker
+│   ├── evidencias.sh                        # Genera los logs de evidencia de los issues
+│   ├── guia_e2.md                           # Guía de ejecución del experimento E2
+│   ├── guia_e5.md                           # Guía de ejecución del experimento E5
+│   ├── parse_e5.py                          # Consolida las 18 corridas de E5 en e5.csv
+│   ├── parse_stats.py                       # Parsea bloques ROI y genera CSV y gráficos
+│   ├── plot_e5_e6.py                        # Grafica los CSV de E5 y E6 sin simulaciones
+│   ├── requirements.txt                     # Dependencias Python: pandas y matplotlib
+│   ├── run_all.sh                           # Orquestador de E1-E6 con selección y resumen
+│   ├── run_e1.sh                            # Experimento 1: línea base de un núcleo
+│   ├── run_e2.sh                            # Experimento 2: ancho de emisión y ROB
+│   ├── run_e3.sh                            # Experimento 3: SVE y longitud vectorial
+│   ├── run_e4.sh                            # Experimento 4: multiprocesador OpenMP
+│   ├── run_e5.sh                            # Experimento 5: coherencia MESI/MOESI
+│   ├── run_e6.sh                            # Experimento 6: exploración bajo presupuesto
+│   ├── setup_m5.sh                          # Copia m5ops.h y compila libm5.a para AArch64
+│   ├── lib/                                 # Librerías Bash compartidas por los experimentos
+│   │   ├── checks.sh                        # Verificación de dependencias y archivos
+│   │   ├── cli.sh                           # Parser de opciones comunes de run_eN.sh
+│   │   ├── config.sh                        # Rutas y valores por defecto del arnés
+│   │   ├── experiment_template.sh           # Pipeline común: validar, correr, collect, plot
+│   │   ├── logging.sh                       # Registro de mensajes en stderr
+│   │   └── runner.sh                        # Ejecución local/Docker y pool de trabajos
+│   └── metrics/                             # Definiciones de columnas CSV por experimento
+│       ├── common.metrics                   # Esqueleto de columnas comunes (sin activar)
+│       ├── e1.metrics                       # Columnas verificadas para E1
+│       ├── e2.metrics                       # Columnas verificadas para E2
+│       ├── e3.metrics                       # Columnas verificadas para E3
+│       └── e4.metrics                       # Columnas verificadas para E4
+└── src/                                     # Fuentes C y common/; ejecutables generados en bin*/
+    ├── benchmarks.md                        # Instrucciones de reproducción de la Semana 1
+    ├── false_sharing.c                      # Microbenchmark de falso compartido para E5
+    ├── gemm_omp.c                           # GEMM escalar paralelo por filas para E4
+    ├── gemm_scalar.c                        # GEMM escalar con ROI para E1, E2 y base de E3
+    ├── gemm_sve.c                           # GEMM vectorizado con intrínsecos ACLE para E3
+    ├── hola                                 # Binario ARM de prueba (se regenera desde hola.c)
+    ├── hola.c                               # Prueba de "Hola mundo" en ARM
+    └── common/                              # Utilidades compartidas por todos los benchmarks
+        ├── args.c                           # Lectura segura de argumentos de línea de comandos
+        ├── args.h                           # Declaración del parser de argumentos
+        ├── bench.c                          # Banco de pruebas GEMM: init, ROI y verificación
+        ├── bench.h                          # Interfaz del banco de pruebas GEMM
+        ├── gemm.h                           # Contrato común de los kernels GEMM
+        ├── matrix.c                         # Creación y liberación de matrices alineadas
+        ├── matrix.h                         # Matriz densa float en orden por filas
+        ├── mem.c                            # Asignación alineada y comprobación de desbordamiento
+        ├── mem.h                            # Interfaz de asignación alineada
+        ├── roi.h                            # Marcadores ROI basados en m5ops cuando está activado
+        ├── status.h                         # Códigos de resultado compartidos
+        ├── threads.c                        # Lanzador de hilos POSIX y reparto de trabajo
+        ├── threads.h                        # Interfaz del lanzador de hilos
+        ├── verify.c                         # Comparación del resultado contra referencia double
+        └── verify.h                         # Interfaz de verificación numérica
 ```
 
 ---
