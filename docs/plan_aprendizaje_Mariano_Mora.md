@@ -2,7 +2,7 @@
 
 **Nombre del Integrante:** Mariano Andrés Mora León  
 **Rol Principal en el Equipo:** Líder de E1 y E2 / Responsable de Integración   
-**Fecha de Entrega:** Domingo 1 / 11 / 26  
+**Fecha de Entrega:** Semana 1  
 
 > **Instrucciones de Entrega:** Este documento debe completarse de forma individual y posteriormente exportarse a formato PDF, manteniendo una extensión rigurosa de **1 a 2 páginas** por miembro como requisito de entrega para la Semana 1.
 
