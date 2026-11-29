@@ -1,7 +1,7 @@
 # Coevaluación del Proyecto
 
 **Proyecto:** Arquitecturas paralelas para la multiplicación de matrices en gem5 (EL4314)  
-**Evaluador:** [nombre]  **Fecha:** [dd/mm/aa]
+**Evaluador:** Ana Cristina Fallas Quirós  **Fecha:** 28/11/26
 
 <!--
 INSTRUCCIONES (borrar este bloque antes de exportar a PDF):
@@ -22,30 +22,24 @@ INSTRUCCIONES (borrar este bloque antes de exportar a PDF):
 
 | # | Criterio | Qué se evalúa | Ana | Mariano | Brayan |
 | :-: | :-- | :-- | :-: | :-: | :-: |
-| 1 | **Liderazgo de su experimento** | Completó el experimento que lideró, con las métricas y la pregunta guía del instructivo respondidas. | [ ] | [ ] | [ ] |
-| 2 | **Calidad técnica y verificación** | Resultados correctos y verificables: `resultado=CORRECTO`, solo la ROI, cifras que coinciden con los CSV. | [ ] | [ ] | [ ] |
-| 3 | **Aporte al repositorio** | Código, scripts, CSV, gráficos y documentación que permiten reproducir su parte con un comando. | [ ] | [ ] | [ ] |
-| 4 | **Aporte a E1 y E6 (trabajo conjunto)** | Participación en la línea base y en la exploración bajo presupuesto. | [ ] | [ ] | [ ] |
-| 5 | **Aporte al informe IEEE** | Redactó su sección con claridad, cifras correctas y figuras legibles; revisó el resto. | [ ] | [ ] | [ ] |
-| 6 | **Participación en el video** | Preparó su parte, apareció y habló, y respetó el tiempo asignado. | [ ] | [ ] | [ ] |
-| 7 | **Cumplimiento de plazos** | Entregó a tiempo según el cronograma (avance de la Semana 2, datos de la Semana 3, entregables de la Semana 4). | [ ] | [ ] | [ ] |
-| 8 | **Comunicación y colaboración** | Respondió, avisó a tiempo de sus bloqueos, revisó PRs y ayudó a otros a resolver problemas. | [ ] | [ ] | [ ] |
-| | **Promedio** | Suma de los 8 criterios ÷ 8. | [ ] | [ ] | [ ] |
+| 1 | **Liderazgo de su experimento** | Completó el experimento que lideró, con las métricas y la pregunta guía del instructivo respondidas. | [4] | [4] | [4] |
+| 2 | **Calidad técnica y verificación** | Resultados correctos y verificables: `resultado=CORRECTO`, solo la ROI, cifras que coinciden con los CSV. | [4] | [4] | [4] |
+| 3 | **Aporte al repositorio** | Código, scripts, CSV, gráficos y documentación que permiten reproducir su parte con un comando. | [4] | [4] | [4]|
+| 4 | **Aporte a E1 y E6 (trabajo conjunto)** | Participación en la línea base y en la exploración bajo presupuesto. | [4] | [4] | [4] |
+| 5 | **Aporte al informe IEEE** | Redactó su sección con claridad, cifras correctas y figuras legibles; revisó el resto. | [4] | [4] | [4] |
+| 6 | **Participación en el video** | Preparó su parte, apareció y habló, y respetó el tiempo asignado. | [4] | [4] | [4] |
+| 7 | **Cumplimiento de plazos** | Entregó a tiempo según el cronograma (avance de la Semana 2, datos de la Semana 3, entregables de la Semana 4). | [4] | [4] | [4] |
+| 8 | **Comunicación y colaboración** | Respondió, avisó a tiempo de sus bloqueos, revisó PRs y ayudó a otros a resolver problemas. | [4] | [4] | [4] |
+| | **Promedio** | Suma de los 8 criterios ÷ 8. | [4] | [4] | [4] |
 
 ## 3. Distribución del aporte
 
 Reparta 100 puntos según el aporte real de cada integrante al proyecto completo. Un reparto igualitario es 33 / 33 / 34.
 
-| Integrante | Puntos | Justificación breve (si se aleja más de 10 puntos del reparto igualitario) |
+| Integrante | Puntos |  |
 | :-- | :-: | :-- |
-| Ana Cristina Fallas Quirós | [ ] | [ ] |
-| Mariano Andrés Mora León | [ ] | [ ] |
-| Brayan Roberto Pan Valenciano | [ ] | [ ] |
+| Ana Cristina Fallas Quirós | [33]|
+| Mariano Andrés Mora León | [33] |
+| Brayan Roberto Pan Valenciano | [34] |
 | **Total** | **100** | |
 
-<!--
-LISTA DE VERIFICACIÓN ANTES DE ENTREGAR:
-[ ] Evalué a todos los integrantes, incluyéndome
-[ ] La distribución del aporte suma 100
-[ ] Entregué el formulario de forma individual, fuera del repositorio
--->
